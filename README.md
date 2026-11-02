@@ -1,6 +1,6 @@
 # 🍔 Food Ordering & Delivery Management System
 
-Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-stack Ecosystem) được xây dựng theo kiến trúc hiện đại, hỗ trợ **4 phân quyền độc lập** (Khách hàng, Nhà hàng, Tài xế, Quản trị viên), tích hợp **Bản đồ định vị thông minh (GIS/Leaflet)**, **Trợ lý ảo AI (Google Gemini)** và **Hệ thống bảo mật đa tầng**.
+Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-stack Ecosystem) được xây dựng theo kiến trúc hiện đại, hỗ trợ **4 phân quyền độc lập** (Khách hàng, Nhà hàng, Tài xế, Quản trị viên), tích hợp **Bản đồ định vị thông minh (GIS/Leaflet)**, **Trợ lý ảo AI (Google Gemini)**, **Hệ thống đánh giá sản phẩm (Product Review & Rating)** và **Hệ thống bảo mật đa tầng**.
 
 ---
 
@@ -28,6 +28,16 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
 * **AI Chatbot cho Nhà hàng (Business Assistant)**: Tích hợp ngay trong **Dashboard** và **Manager Menu**:
   * Phân tích dữ liệu doanh thu và xu hướng món ăn bán chạy.
   * Đưa ra lời khuyên tối ưu hóa thực đơn và điều chỉnh chiến lược kinh doanh.
+
+### ⭐ Hệ Thống Đánh Giá & Phản Hồi Món Ăn (Product Review & Rating)
+* **Xác thực người mua thực tế (Verified Purchase Review)**: Chỉ cho phép khách hàng đánh giá những món ăn trong các đơn hàng đã được giao nhận thành công (`OrderStatus = 'COMPLETED'`), loại bỏ đánh giá ảo.
+* **Cơ chế chống Spam bằng Unique Constraint**: Thiết lập ràng buộc duy nhất `UNIQUE(OrderId, MenuItemId)` tại CSDL, đảm bảo mỗi món trong đơn hàng chỉ được đánh giá duy nhất một lần.
+* **Đánh giá đa chiều & Trực quan**:
+  * Chấm điểm xếp hạng linh hoạt từ **1 đến 5 sao**.
+  * Viết nhận xét chi tiết kèm hình ảnh thực tế của món ăn (`ImageUrl`).
+* **Thống kê & Phân tích chất lượng món ăn**:
+  * Tự động tổng hợp số lượt đánh giá theo quán ăn và từng món (`getSumReview`).
+  * Phân tích phân bổ số lượng đánh giá theo từng mức sao từ 1★ đến 5★ (`getCountStarReview`), giúp thực khách an tâm đặt món và nhà hàng cải thiện chất lượng phục vụ.
 
 ### 🛡️ Bảo Mật Đa Tầng (Enterprise Security)
 * **Bcrypt Password Hashing (10 Salt Rounds)**: Mã hóa mật khẩu an toàn chuẩn công nghiệp với cơ chế tự động nâng cấp (Auto-migration) cho tài khoản cũ khi đăng nhập.
@@ -71,6 +81,7 @@ graph TD
     Customer --> C4[Theo dõi Shipper trên Bản đồ Leaflet]
     Customer --> C5[Quản lý thông tin & Sổ địa chỉ nhận]
     Customer --> C6[Trò chuyện cùng AI Chatbot tư vấn món]
+    Customer --> C7[Đánh giá món ăn 1-5 sao & ảnh thực tế]
 
     %% Phân quyền SHIPPER
     System --> Shipper[🛵 Tài Xế - Shipper]
@@ -86,6 +97,7 @@ graph TD
     Merchant --> M2[Quản lý thực đơn: Thêm/Sửa/Xóa món ăn]
     Merchant --> M3[Xác nhận đơn, chuyển trạng thái chế biến]
     Merchant --> M4[AI Chatbot hỗ trợ phân tích menu & bán hàng]
+    Merchant --> M5[Theo dõi điểm đánh giá sao & phản hồi món ăn]
 
     %% Phân quyền ADMIN
     System --> Admin[👑 Quản Trị Viên - Admin]
@@ -105,6 +117,7 @@ graph TD
    - Xem hóa đơn điện tử (`BILL`), chọn phương thức thanh toán (`CASH` hoặc `BANKING`).
    - Sổ địa chỉ (`UserAddress`): Thêm, sửa, xóa nhiều địa chỉ nhận hàng linh hoạt.
    - **Tương tác AI Chatbot**: Nhận đề xuất món ăn thông minh theo khẩu vị.
+   - **Đánh giá món ăn (Product Review)**: Xem danh sách đơn hoàn thành, xếp hạng 1-5 sao, nhận xét và gửi kèm hình ảnh thực tế của món ăn.
 
 2. **Tài xế (Shipper)**:
    - Dashboard theo dõi các đơn hàng ở trạng thái `READY_FOR_PICKUP` hoặc `FINDING_DRIVER`.
@@ -117,6 +130,7 @@ graph TD
    - Quản lý nhóm món theo nhà hàng (`CategoriesRestaurant`).
    - Xử lý đơn hàng: Tiếp nhận (`CONFIRMED`), bắt đầu nấu (`PREPARING`), báo món xong (`READY_FOR_PICKUP`).
    - **AI Business Assistant**: Nhận hỗ trợ từ Gemini AI về thống kê và gợi ý món bán chạy.
+   - **Quản lý uy tín & chất lượng**: Nắm bắt tổng số lượng đánh giá, bảng phân bổ sao từ 1★ đến 5★ để nâng cao chất lượng món ăn và dịch vụ.
 
 4. **Quản trị viên (Admin)**:
    - Thống kê toàn diện về doanh thu, số lượng đơn đặt, tỷ lệ hoàn tất đơn.
@@ -151,14 +165,18 @@ erDiagram
     Orders ||--|{ OrderItems : "bao gồm"
     Orders ||--o| BILL : "xuất"
     Orders ||--o{ Deliveries : "điều phối"
+    Orders ||--o{ ProductReview : "có đánh giá"
     UserAddress ||--o{ Orders : "địa chỉ giao"
 
     MenuItems ||--o{ OrderItems : "được đặt"
     MenuItems ||--o{ CartItems : "thêm vào"
+    MenuItems ||--o{ ProductReview : "nhận đánh giá"
 
     Cart ||--o{ CartItems : "chứa"
 
     Shipper ||--o{ Deliveries : "nhận giao"
+
+    Users ||--o{ ProductReview : "gửi đánh giá"
 
     Users {
         int UserId PK
@@ -229,6 +247,17 @@ erDiagram
         int OrderId FK
         string PaymentMethod
         string PaymentStatus
+    }
+
+    ProductReview {
+        int ProductReviewId PK
+        int OrderId FK
+        int MenuItemId FK
+        int UserId FK
+        int StarReview "1 đến 5 sao"
+        string TextReview
+        string ImageUrl
+        datetime2 CreatedAt
     }
 ```
 
