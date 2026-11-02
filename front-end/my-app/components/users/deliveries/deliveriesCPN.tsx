@@ -14,7 +14,8 @@ const MapLeaflet = dynamic(
         ssr: false,
     }
 );
-import { Check, Phone, MessageSquare, Truck, Star, ArrowLeft } from "lucide-react";
+import { Check, Phone, MessageSquare, Truck, Star, ArrowLeft} from "lucide-react";
+import { addReviewItems } from "@/features/users/desOrderItems/desOrderItemsSlice"
 
 export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
     const orderId = OrderId
@@ -23,6 +24,11 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
     const { dataShipperAndOrder, AddressUsersPlaceOrder, statusDeliveries, loading, err } = useSelector((state: RootState) => state.deliveries)
     const UserId = String(user?.UserId || "")
     const [userLocation, setUserLocation] = useState<{ latUser: number; lngUser: number } | null>(null);
+    // state review order items
+    const {loading: loadingReview , err : errReview} = useSelector((state : RootState) => state.desOrderItems)
+    const [modalForReview, setModalForReview] = useState<{menuItemId : number ; foodName : string} | null>(null);// state open review modal have MenuItemsId and foodName value
+    const [comment, setComment] = useState<string>("");
+    const [starReview, setStarReview] = useState<number>(5);
     // get data detail info order 
     useEffect(() => {
         dispatch(getLocationShipperDeliveries({ UserId: UserId, OrderId: String(orderId) })) // chi tiết đơn hàng
@@ -47,6 +53,25 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
         }
     }, [AddressUsersPlaceOrder])
     const currentStatus = statusDeliveries[0]?.DeliveryStatus || "ARRIVED_AT_BUYER"; // trạng thái đơn hàng mặc định là đã giao hàng
+    // hanlde review order items when i click "đánh giá" 
+    async function handleSubmitReview(MenuItemId : string, TextReview : string , StarReview : number , ImageUrl : string){
+        if(modalForReview === null) return;
+        try{
+            await dispatch(addReviewItems({
+                UserId: UserId,
+                OrderId: String(orderId),
+                MenuItemId: MenuItemId,
+                TextReview: TextReview,
+                StarReview : StarReview,
+                ImageUrl : ImageUrl
+            }))
+            setModalForReview(null);
+            alert("Đánh giá thành công!");
+            setComment("");
+        }catch(err){
+            console.log(err);
+        }
+    }
     if (loading) {
         return <LoadingSpinner />
     }
@@ -292,6 +317,12 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
                                                 <div className="flex items-center gap-6">
                                                     <span className="text-gray-500 font-semibold">x {i.Quantity}</span>
                                                     <span className="font-bold text-gray-900 text-sm">{(i.UnitPrice * i.Quantity).toLocaleString()}đ</span>
+                                                    <button
+                                                        onClick={()=> setModalForReview({menuItemId : i.MenuItemId , foodName : i.FoodName})}
+                                                        className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-600 font-semibold text-xs flex items-center gap-1 transition"
+                                                    >
+                                                        <Star className="w-3.5 h-3.5 fill-orange-500 text-orange-500"/><span>Đánh giá</span>
+                                                    </button>
                                                 </div>
                                             </div>
                                         ))}
@@ -329,6 +360,59 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
                 </div>
                 </div>
             </div>
+            {/* giao diện modal review items */}
+            {modalForReview && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+                    <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
+                        <h3 className="text-base font-bold text-gray-900">
+                            Đánh giá món: <span className="text-orange-500">{modalForReview.foodName}</span>
+                        </h3>
+                        <p className="text-xs text-gray-400 mt-0.5">Mã đơn hàng: #{orderId}</p>
+
+                        {/* Chọn số sao (1 đến 5 sao) */}
+                        <div className="flex items-center justify-center gap-2 my-5">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    onClick={() => setStarReview(s)}
+                                    className="p-1 hover:scale-110 transition cursor-pointer"
+                                >
+                                    <Star className={`w-7 h-7 ${s <= starReview ? "text-amber-400 fill-amber-400" : "text-gray-200"}`} />
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Nhập nội dung nhận xét */}
+                        <textarea
+                            rows={3}
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            placeholder="Món ăn có vừa khẩu vị của bạn không? Hãy chia sẻ cảm nhận nhé..."
+                            className="w-full p-3 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-orange-500"
+                        />
+
+                        {/* Nút hành động */}
+                        <div className="flex justify-end gap-2 mt-4">
+                            <button
+                                type="button"
+                                onClick={() => setModalForReview(null)}
+                                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer transition"
+                            >
+                                Đóng
+                            </button>
+                            <button
+                                type="button"
+                                disabled={loadingReview}
+                                onClick={() => handleSubmitReview(String(modalForReview.menuItemId), comment, starReview, "")}
+                                className="px-5 py-2 rounded-xl text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/20 disabled:opacity-50 cursor-pointer transition flex items-center gap-1.5"
+                            >
+                                {loadingReview ? "Đang gửi..." : "Gửi đánh giá"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

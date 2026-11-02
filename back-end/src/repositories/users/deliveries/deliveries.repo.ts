@@ -14,6 +14,7 @@ export class DeliveriesRepo{
                 -- Gộp danh sách các món thành mảng JSON
                 (
                     SELECT 
+                        OI.MenuItemId AS MenuItemId,
                         OI.ItemName AS FoodName,
                         OI.Quantity AS Quantity,
                         OI.UnitPrice AS UnitPrice,

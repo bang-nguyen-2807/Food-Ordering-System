@@ -41,3 +41,7 @@ VERSION 1
     UPDATE 4.6 - download library bcrypt for hash password for user
                - update login repo and createAccount repo for hash password for user
                - write README.md to clone this project very detail
+    UPDATE 4.7 - create api add product review for user
+               - build function addProductReview for user 
+               - create feature see order complete shipment and review product
+               - create review product page

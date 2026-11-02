@@ -24,11 +24,20 @@ export interface orderAwaitingShipment{
     OrderId : string,
     CreatedAt : Date,
 }
+export interface orderCompleteShipment{
+    OrderId : string,
+    CreatedAt : Date,
+    MenuItemId : string,
+    NameMenuItems : string,
+    ImageUrl?: string,
+    Price?: number
+}
 interface InitialState {
     dataUserAddress: InfoAddressUser[],
     addresses: fetchAddressUser[],
     infoUser : InfoUser[],
     orderAwaitingShipment : orderAwaitingShipment[],
+    orderCompleteShipment : orderCompleteShipment[],
     loading: boolean,
     err: string | null
 }
@@ -37,6 +46,7 @@ const initialState: InitialState = {
     addresses: [],
     infoUser : [],
     orderAwaitingShipment : [],
+    orderCompleteShipment : [],
     loading: false,
     err: null
 }
@@ -100,6 +110,15 @@ export const getOrderAwaitingShipment = createAsyncThunk(
             return await otimizeSliceGET<orderAwaitingShipment[]>(`/user/info/orderAwaitingShipment?UserId=${UserId}`, thunkAPI)
         } catch (err: any) {
             return otimizeSliceError(err, thunkAPI, "Không thể lấy đơn hàng đg chờ vận chuyển")
+        }
+    }
+)
+export const getOrderCompleteShipment = createAsyncThunk(
+    "infoUserSlice/orderCompleteShipment", async ({ UserId }: { UserId: string }, thunkAPI) => {
+        try {
+            return await otimizeSliceGET<orderCompleteShipment[]>(`/user/info/orderCompleteShipment?UserId=${UserId}`, thunkAPI)
+        } catch (err: any) {
+            return otimizeSliceError(err, thunkAPI, "Không thể lấy đơn hàng đã giao")
         }
     }
 )
@@ -187,6 +206,18 @@ const infoUserSlice = createSlice({
                 state.orderAwaitingShipment = action.payload;
             })
             .addCase(getOrderAwaitingShipment.rejected, (state) => {
+                state.loading = false;
+            })
+            // order complete shipment
+            .addCase(getOrderCompleteShipment.pending, (state) => {
+                state.loading = true;
+                state.err = null;
+            })
+            .addCase(getOrderCompleteShipment.fulfilled, (state, action) => {
+                state.loading = false;
+                state.orderCompleteShipment = action.payload;
+            })
+            .addCase(getOrderCompleteShipment.rejected, (state) => {
                 state.loading = false;
             })
     }

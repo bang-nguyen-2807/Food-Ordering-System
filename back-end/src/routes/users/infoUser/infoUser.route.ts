@@ -9,4 +9,5 @@ router.delete("/deleteAddressUser" , infoUserController.deleteAddressUser) // x�
 router.put("/updateInfoUser" , infoUserController.updateInfoUser) // cập nhật thông tin của user
 router.put("/changePassword" , infoUserController.changePassword) // đổi mật khẩu của user
 router.get("/orderAwaitingShipment" , infoUserController.orderAwaitingShipment) // lấy đơn hàng đg chờ vận chuyển 
+router.get("/orderCompleteShipment" , infoUserController.orderCompleteShipment) // lấy đơn hàng đã giao
 export default router;

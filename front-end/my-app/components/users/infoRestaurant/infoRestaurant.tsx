@@ -9,10 +9,12 @@ import LoadingSpinner from "@/components/spinner/loading"
 import ErrorSpinner from "@/components/spinner/error"
 import { useRouter } from "next/navigation"
 import ModalChatBotAI from "@/components/modal/modalChatBotAI"
+import { getListReview } from "@/features/users/desOrderItems/desOrderItemsSlice";
 export default function InfoRestaurant({ restaurantId }: { restaurantId: string }) {
     const dispatch = useDispatch<AppDispatch>();
     const { dataRestaurant, dataCategories, loading, err } = useSelector((state: RootState) => state.infoRestaurant);
     const { resultChatbotAI , loading : loadingChatBotAI } = useSelector((state: RootState) => state.chatBotAI);
+    const { dataListReview } = useSelector((state: RootState) => state.desOrderItems);
     const { items } = useSelector((state: RootState) => state.cartUser);
     const { user } = useSelector((state: RootState) => state.login);
     const UserId = user?.UserId.toString(); // lấy userId
@@ -23,6 +25,7 @@ export default function InfoRestaurant({ restaurantId }: { restaurantId: string 
     useEffect(() => {
         dispatch(fetchInfoRestaurant({ RestaurantId: restaurantId }))
         dispatch(fetchListCategoriesRestaurant({ RestaurantId: restaurantId }))
+        dispatch(getListReview({RestaurantId : restaurantId , MenuItemId : ""}))
         if (UserId) {
             dispatch(getItemsToCart({ RestaurantId: restaurantId, UserId: UserId }))
         }
@@ -90,13 +93,19 @@ export default function InfoRestaurant({ restaurantId }: { restaurantId: string 
             {/* HERO HEADER NHÀ HÀNG (GIỐNG HỆT ẢNH MẪU) */}
             <div className="relative bg-gray-900 text-white min-h-[220px] flex items-end pb-8 px-6 sm:px-12 mb-8 bg-cover bg-center" style={{ backgroundImage: "linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=1200')" }}>
                 <div className="max-w-7xl mx-auto w-full space-y-3">
-                    <button onClick={() => {router.push('/users/home')}} className="group inline-flex items-center gap-2 text-white hover:text-orange-400 font-bold text-sm sm:text-base tracking-wide transition-colors cursor-pointer drop-shadow-md py-1">
-                        <span className="text-lg font-black transition-transform group-hover:-translate-x-1">‹</span>
-                        <span className="underline-offset-4 group-hover:underline">Quay lại danh sách</span>
-                    </button>
+                    <div className="flex items-center justify-between w-full">
+                        <button onClick={() => {router.push('/users/home')}} className="group inline-flex items-center gap-2 text-white hover:text-orange-400 font-bold text-sm sm:text-base tracking-wide transition-colors cursor-pointer drop-shadow-md py-1">
+                            <span className="text-lg font-black transition-transform group-hover:-translate-x-1">‹</span>
+                            <span className="underline-offset-4 group-hover:underline">Quay lại danh sách</span>
+                        </button>
+                        <button onClick={() => {router.push(`/users/desOrderItems/${restaurantId}`)}} className="group inline-flex items-center gap-2 text-white hover:text-orange-400 font-bold text-sm sm:text-base tracking-wide transition-colors cursor-pointer drop-shadow-md py-1">
+                            <span className="underline-offset-4 group-hover:underline">Đánh giá</span>
+                            <span className="text-lg font-black transition-transform group-hover:translate-x-1">›</span>
+                        </button>
+                    </div>
                     <h1 className="text-3xl sm:text-4xl font-black tracking-tight">{dataRestaurant[0]?.RestaurantName || "Chi tiết Nhà Hàng"}</h1>
                     <div className="flex items-center gap-4 text-xs sm:text-sm text-gray-300 font-medium">
-                        <span className="flex items-center gap-1 text-amber-400 font-bold">⭐ 4.8 <span className="text-gray-400 font-normal">(500+ đánh giá)</span></span>
+                        <span className="flex items-center gap-1 text-amber-400 font-bold">⭐ 4.8 <span className="text-gray-400 font-normal">({dataListReview.length})</span></span>
                     </div>
                 </div>
             </div>

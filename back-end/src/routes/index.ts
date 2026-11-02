@@ -21,6 +21,7 @@ import cartUserRoutes from "../routes/users/cartUser/cartUser.routes"
 import infoUserRoutes from "../routes/users/infoUser/infoUser.route"
 import deliveriesRoutes from "../routes/users/deliveries/deliveries.route"
 import aiChatBoxRoutes from "../routes/users/AI_Chatbot/AI_Chatbot.routes"
+import desOrderItemsRoutes from "../routes/users/desOrderItems/desOrderItems.routes"
 const rootRouter = Router();
 // middleware bảo vệ admin 
 //  ÁP DỤNG MIDDLEWARE BẢO VỆ CHO TOÀN BỘ NHÁNH /admin Ở ĐÂY:
@@ -73,4 +74,5 @@ rootRouter.use("/user/cart" , cartUserRoutes) // trang giỏ hàng /api/user/car
 rootRouter.use("/user/info" , infoUserRoutes) // trang thông tin cá nhân /api/user/info/addAddress?UserId=1&AddressName=1&Addresses=1
 rootRouter.use("/user/deliveries" , deliveriesRoutes) // trang giao hàng /api/user/deliveries/getLocationShipperDeliveries?OrderId=1&UserId=1
 rootRouter.use("/user/aiChatBox" , aiChatBoxRoutes) // chat box AI /api/user/aiChatBox/chatBoxAISuggestItemsRestaurant?RestaurantId=1&MessageUser=hello
+rootRouter.use("/user/desOrderItems" , desOrderItemsRoutes) // trang đánh giá sản phẩm /api/user/desOrderItems/addProductReview
 export default rootRouter;

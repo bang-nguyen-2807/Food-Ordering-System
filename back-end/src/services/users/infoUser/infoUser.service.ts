@@ -37,4 +37,7 @@ export class InfoUserService{
     async orderAwaitingShipment(UserId : string){
         return this.infoUserRepo.orderAwaitingShipment(UserId)
     }
+    async orderCompleteShipment(UserId : string){
+        return this.infoUserRepo.orderCompleteShipment(UserId)
+    }
 }

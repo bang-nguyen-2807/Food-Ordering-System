@@ -253,6 +253,23 @@ ADD SystemRole NVARCHAR(30) NOT NULL
     CONSTRAINT CK_Users_SystemRole CHECK (SystemRole IN ('CUSTOMER', 'MERCHANT', 'SHIPPER', 'ADMIN'));
 GO
 
+-- Tạo bảng đánh giá sản phẩm
+CREATE TABLE ProductReview (
+	ProductReviewId INT IDENTITY(1,1) PRIMARY KEY,
+	StarReview INT CHECK (StarReview BETWEEN 1 AND 5) NOT NULL,
+	TextReview NVARCHAR(1000),
+	ImageUrl NVARCHAR(500) NULL, 
+	CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+	MenuItemId INT NOT NULL,
+	UserId INT NOT NULL,
+	OrderId INT NOT NULL,
+	CONSTRAINT UQ_ProductReview_Order_MenuItem UNIQUE (OrderId, MenuItemId), -- ĐẢM BẢO KO CÓ ĐƠN HÀNG NÀO TRÙNG LẶP (chống 1 người mua 1 lần nhma spam đánh giá)
+	FOREIGN KEY (MenuItemId) REFERENCES MenuItems(MenuItemId),
+	FOREIGN KEY (UserId) REFERENCES Users(UserId),
+	FOREIGN KEY (OrderId) REFERENCES Orders(OrderId) ON DELETE CASCADE
+)
+GO
+
 -- Tạo bảng Quản lý Phân quyền Nhà hàng (RestaurantManagers)
 CREATE TABLE RestaurantManagers (
     ManagerId INT IDENTITY(1,1) PRIMARY KEY,

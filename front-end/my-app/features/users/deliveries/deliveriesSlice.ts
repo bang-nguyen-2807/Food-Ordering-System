@@ -9,6 +9,7 @@ export interface infoDataShipperAndOrder { // lấy thông tin shipper và đơn
     TimeCreateOrder: Date,
     Items: [{
         FoodName: string,
+        MenuItemId : number,
         Quantity: number,
         UnitPrice: number,
         ItemTotalPrice: number

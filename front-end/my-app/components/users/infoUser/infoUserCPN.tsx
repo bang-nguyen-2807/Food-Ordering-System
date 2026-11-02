@@ -1,19 +1,19 @@
 "use client"
 import { AppDispatch, RootState } from "@/store/store";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchAddAddressUser, getInfoUser, getAddressUser, deleteAddressUser, updateInfoUser , changePassword , getOrderAwaitingShipment } from "@/features/users/infoUser/infoUserSlice";
+import { fetchAddAddressUser, getInfoUser, getAddressUser, deleteAddressUser, updateInfoUser , changePassword , getOrderAwaitingShipment , getOrderCompleteShipment } from "@/features/users/infoUser/infoUserSlice";
 import { useEffect, useState, useRef } from "react";
 import LoadingSpinner from "@/components/spinner/loading";
 import ErrorSpinner from "@/components/spinner/error";
 import Modal from "@/components/modal/modal";
 
 import Link from "next/link";
-import { User, MapPin, Edit3, Plus, Trash2, Home, Building, Phone, Mail, Lock, Key, ArrowLeft, Truck, ChevronRight } from "lucide-react";
+import { User, MapPin, Edit3, Plus, Trash2, Home, Building, Phone, Mail, Lock, Key, ArrowLeft, Truck, ChevronRight, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-
+import ReviewSuccessOrder from "./successOrderDeliveries/successOrderDeliveries&ReviewOrder";
 export default function InfoUserCPN() {
     const dispatch = useDispatch<AppDispatch>();
-    const { err, loading, addresses, infoUser , orderAwaitingShipment } = useSelector((state: RootState) => state.infoUser);
+    const { err, loading, addresses, infoUser, orderAwaitingShipment, orderCompleteShipment } = useSelector((state: RootState) => state.infoUser);
     const { user } = useSelector((state: RootState) => state.login);
     const UserId = user?.UserId;
     const router = useRouter();
@@ -22,7 +22,8 @@ export default function InfoUserCPN() {
     const infoSectionRef = useRef<HTMLDivElement>(null);
     const addressSectionRef = useRef<HTMLDivElement>(null);
     const ordersSectionRef = useRef<HTMLDivElement>(null);
-    const [activeTab, setActiveTab] = useState<"info" | "address" | "orders">("info");
+    const deliveredSectionRef = useRef<HTMLDivElement>(null);
+    const [activeTab, setActiveTab] = useState<"info" | "address" | "orders" | "delivered">("info");
 
     const scrollToInfo = () => {
         setActiveTab("info");
@@ -37,6 +38,11 @@ export default function InfoUserCPN() {
     const scrollToOrders = () => {
         setActiveTab("orders");
         ordersSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    const scrollToDelivered = () => {
+        setActiveTab("delivered");
+        deliveredSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
     // -- Modal Add Address --
@@ -64,9 +70,10 @@ export default function InfoUserCPN() {
     // fetch data user
     useEffect(() => {
         if (UserId) {
-            dispatch(getAddressUser({ UserId: String(UserId) })).unwrap()
-            dispatch(getInfoUser({ UserId: String(UserId) })).unwrap()
-            dispatch(getOrderAwaitingShipment({ UserId: String(UserId) })).unwrap()
+            dispatch(getAddressUser({ UserId: String(UserId) }));
+            dispatch(getInfoUser({ UserId: String(UserId) }));
+            dispatch(getOrderAwaitingShipment({ UserId: String(UserId) }));
+            dispatch(getOrderCompleteShipment({ UserId: String(UserId) }));
         }
     }, [UserId]);
     // Open modal add address
@@ -173,7 +180,7 @@ export default function InfoUserCPN() {
         setIsMounted(true);
     }, []);
 
-    if (loading) {
+    if (loading && infoUser.length === 0) {
         return <LoadingSpinner />
     }
     if (err) {
@@ -267,6 +274,24 @@ export default function InfoUserCPN() {
                                 {orderAwaitingShipment.length > 0 && (
                                     <span className="px-2 py-0.5 text-xs font-bold bg-orange-500 text-white rounded-full">
                                         {orderAwaitingShipment.length}
+                                    </span>
+                                )}
+                            </button>
+                            <button
+                                onClick={scrollToDelivered}
+                                className={`flex items-center justify-between p-3.5 rounded-2xl font-bold text-sm transition-all text-left w-full cursor-pointer ${
+                                    activeTab === "delivered"
+                                        ? "bg-orange-50/80 text-orange-600 shadow-2xs"
+                                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+                                }`}
+                            >
+                                <div className="flex items-center gap-3.5">
+                                    <CheckCircle2 className={`w-5 h-5 ${activeTab === "delivered" ? "text-orange-500" : "text-gray-400"}`} />
+                                    <span>Đơn đã giao & Đánh giá</span>
+                                </div>
+                                {orderCompleteShipment && orderCompleteShipment.length > 0 && (
+                                    <span className="px-2 py-0.5 text-xs font-bold bg-green-500 text-white rounded-full">
+                                        {orderCompleteShipment.length}
                                     </span>
                                 )}
                             </button>
@@ -402,6 +427,7 @@ export default function InfoUserCPN() {
                             </div>
                         )}
                     </div>
+                    <ReviewSuccessOrder sectionRef={deliveredSectionRef} />
 
                     {/* ----- CARD 3: ĐỊA CHỈ ĐÃ LƯU ----- */}
                     <div ref={addressSectionRef} className="scroll-mt-6 bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-gray-100/80">

@@ -83,4 +83,22 @@ export class InfoUserRepo {
             { name: "UserId", type: sql.Int, value: parseInt(UserId) }
         ]);
     }
+    async orderCompleteShipment(UserId : string){ // đơn hàng đã giao
+        const query = `
+            SELECT O.OrderId, O.CreatedAt, MI.MenuItemId, MI.NameMenuItems, MI.ImageUrl, MI.Price FROM Orders as O
+            JOIN Users as U
+            ON U.UserId = O.UserId 
+            JOIN Deliveries AS D
+            ON D.OrderId = O.OrderId 
+            JOIN OrderItems as OI
+            ON OI.OrderId = O.OrderId
+            JOIN MenuItems AS MI
+            ON MI.MenuItemId = OI.MenuItemId
+            WHERE U.UserId = @UserId AND D.DeliveryStatus = 'DELIVERED'
+            ORDER BY O.OrderId DESC
+        `
+        return DbHelpQueryRepo.excuteQuery(query, [
+            { name: "UserId", type: sql.Int, value: parseInt(UserId) }
+        ]);
+    }
 }
