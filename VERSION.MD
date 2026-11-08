@@ -45,3 +45,11 @@ VERSION 1
                - build function addProductReview for user 
                - create feature see order complete shipment and review product
                - create review product page
+    UPDATE 4.8 - fix bug change password for user when use bcrypt to hash password
+               - update api change password for user in restaurant
+               - create infoBankAccount in database
+               - create infoUserInRestaurant slice to manage state 
+               - use https://api.vietqr.io/v2/banks to GET LIST BANK for restaurant to it bank transfer(chuyển khoản) and payment
+               - create CRUD about account bank for restaurant to manage account bank and create QR code for payment
+               
+

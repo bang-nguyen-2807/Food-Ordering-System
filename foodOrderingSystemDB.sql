@@ -295,6 +295,28 @@ CREATE TABLE RestaurantManagers (
     FOREIGN KEY (UserId) REFERENCES Users(UserId) ON DELETE CASCADE
 );
 GO
+-- TẠO BẢNG TÀI KHOẢN NGÂN HÀNG CỦA NHÀ HÀNG (DÙNG CHO THANH TOÁN QR)
+CREATE TABLE InfoAccountBankInRestaurant(
+	InfoAccountBankInRestaurantId INT IDENTITY(1,1) PRIMARY KEY,
+	RestaurantId INT NOT NULL,
+	BANK_ID VARCHAR(30) NOT NULL, --MÃ BIN NGÂN HÀNG
+	ACCOUNT_NO VARCHAR(20) NOT NULL, -- STK NGƯỜI NHẬN
+	ACCOUNT_NAME NVARCHAR(200) NULL, -- TÊN TK NGƯỜI NHẬN
+	TEMPLATE VARCHAR(15) NOT NULL  -- KÍCH CỞ MÃ QR
+		CONSTRAINT DF_TEMPLATE DEFAULT 'compact2'
+		CONSTRAINT CK_TEMPLATE CHECK (TEMPLATE IN (
+			'compact2',
+			'compact',
+			'qr_only',
+			'print',
+			'loax',
+			'payos',
+			'vietqr_pro'
+		)),
+    CONSTRAINT UQ_Restaurant_BankAcc UNIQUE (RestaurantId, ACCOUNT_NO),-- Đảm bảo 1 quán không bị cấu hình trùng lặp cùng 1 số tài khoản ngân hàng
+	FOREIGN KEY(RestaurantId) REFERENCES Restaurants(RestaurantId) ON DELETE CASCADE
+)
+GO
 -- 1. Stored Procedure: Cập nhật vị trí GPS của Shipper
 CREATE OR ALTER PROCEDURE UpdateShipperLocation
     @UserId INT,

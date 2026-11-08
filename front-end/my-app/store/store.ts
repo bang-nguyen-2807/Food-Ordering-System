@@ -20,6 +20,7 @@ import deliveriesSlice from "../features/users/deliveries/deliveriesSlice"
 import chatBotAISlice from "../features/users/chatBotAI/chatBotAISlice"
 import chatbotAiSlice from "../features/restaurant/AI_Chatbot/chatbotAISlice";
 import desOrderItemsSlice from "../features/users/desOrderItems/desOrderItemsSlice";
+import infoUserInRestaurantSlice from "@/features/restaurant/infoUserInRestaurant/infoUserInRestaurantSlice";
 export const store = configureStore({
   reducer: {
     login: loginSlice,
@@ -34,6 +35,7 @@ export const store = configureStore({
     restaurantDashboard : restaurantDashboardSlice,
     restaurantManagerOrder : restaurantManagerOrderSlice,
     restaurantManagerMenu : restaurantManagerMenuSlice,
+    infoUserInRestaurant : infoUserInRestaurantSlice,
     // shipper
     dashboardShipper : dashboardShipperSlice,
     navbarShipper : navbarShipperSlice,

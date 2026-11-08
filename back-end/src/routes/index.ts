@@ -22,6 +22,7 @@ import infoUserRoutes from "../routes/users/infoUser/infoUser.route"
 import deliveriesRoutes from "../routes/users/deliveries/deliveries.route"
 import aiChatBoxRoutes from "../routes/users/AI_Chatbot/AI_Chatbot.routes"
 import desOrderItemsRoutes from "../routes/users/desOrderItems/desOrderItems.routes"
+import infoUserInRestaurantService from "../routes/restaurant/infoUserInRestaurant/infoUserInRestaurant.routes"
 const rootRouter = Router();
 // middleware bảo vệ admin 
 //  ÁP DỤNG MIDDLEWARE BẢO VỆ CHO TOÀN BỘ NHÁNH /admin Ở ĐÂY:
@@ -63,6 +64,7 @@ rootRouter.use("/restaurant/managerOrder" , ManagerOrderRoutes)
 rootRouter.use("/restaurant/managerMenu" , ManagerMenuRoutes)
 rootRouter.use("/restaurant/chatbot" , chatbotDashboardRoutes) // chat box AI /api/restaurant/chatbot/revenue-dashboard-chatbot
 rootRouter.use("/restaurant/chatbot" , chatbotManagerMenuRoutes) // chat box AI /api/restaurant/chatbot/ChatbotSelling
+rootRouter.use("/restaurant/infoRestaurant" , infoUserInRestaurantService)
 // shipper
 rootRouter.use("/shipper/dashboard" , shipperDashboardRoutes)
 rootRouter.use("/shipper/ordering" , OrderingRoutes) // giao hàng của shipper

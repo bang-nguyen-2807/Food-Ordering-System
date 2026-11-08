@@ -1,6 +1,7 @@
 import { Request } from "express"
 import { DbHelpQueryRepo } from "../../../utils/dbHelpQueryRepo"
 import sql from "mssql"
+import bcrypt from "bcrypt"
 export class InfoUserRepo {
     async setAddressUser(req: Request): Promise<boolean> { // thêm địa chỉ user
         const body = await req.body;
@@ -60,14 +61,30 @@ export class InfoUserRepo {
     }
     async changePassword(UserId : string , oldPassword : string , newPassword : string){
         const query = `
+            SELECT Password
+            FROM Users
+            WHERE UserId = @UserId
+        `;
+        const user = await DbHelpQueryRepo.excuteQuery< { Password: string } >(query, [
+            {name: "UserId",type: sql.Int,value: parseInt(UserId)}
+        ]);
+        if (!user || user.length === 0) {
+            throw new Error("Người dùng không tồn tại");
+        }
+        // So sánh mật khẩu cũ
+        const isMatch = await bcrypt.compare(oldPassword, user[0].Password);
+        if (!isMatch) {
+            throw new Error("Mật khẩu cũ không chính xác");
+        }
+        const queryChangePassword = `
             UPDATE Users
             SET Password = @newPassword
-            WHERE UserId = @UserId AND Password = @oldPassword
+            WHERE UserId = @UserId 
         `;
-        return DbHelpQueryRepo.excuteNonQuery(query, [
-            { name: "newPassword", type: sql.NVarChar(200), value: newPassword },
+        const newPasswordBcrypt = await bcrypt.hash(newPassword , 10);
+        return DbHelpQueryRepo.excuteNonQuery(queryChangePassword, [
+            { name: "newPassword", type: sql.NVarChar(200), value: newPasswordBcrypt },
             { name: "UserId", type: sql.Int, value: parseInt(UserId) },
-            { name: "oldPassword", type: sql.NVarChar(200), value: oldPassword }
         ]);
     }
     async orderAwaitingShipment(UserId : string){ // lấy đơn hàng đg chờ vận chuyển 

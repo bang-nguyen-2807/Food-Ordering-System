@@ -53,6 +53,17 @@ function TopbarContent({
       }
     }
   }, []);
+  function SettingClick(){
+    if((pathname?.startsWith("/admin"))){
+       router.push("infoAdmin")
+    }
+    if((pathname?.startsWith("/restaurant"))){
+       router.push("infoRestaurant")
+    }
+    if((pathname?.startsWith("/users"))){
+       router.push("infoUser")
+    }
+  }
 
   // Ẩn Topbar khi CHƯA ĐĂNG NHẬP, hoặc ở trang Trang chủ, Login
   if (!isMounted || !hasToken || pathname === "/" || pathname?.startsWith("/authentication")) {
@@ -179,7 +190,7 @@ function TopbarContent({
                   <p className="text-xs text-gray-500">{displayRole}</p>
                 </div>
                 <button
-                  onClick={() => router.push("/users/infoUser")}
+                  onClick={()=>SettingClick()}
                   className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                 >
                   <User className="w-4 h-4" /> Thông tin cá nhân

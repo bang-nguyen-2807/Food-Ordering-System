@@ -115,3 +115,33 @@ SELECT
 -- Bài 26 : giá món trung bình
 SELECT CAST(AVG(Price) AS int) AS 'GTB' FROM MenuItems AS MN
 
+SELECT 
+	R.RestaurantId 
+FROM Restaurants AS R
+JOIN RestaurantManagers AS RM 
+ON R.RestaurantId = RM.RestaurantId
+JOIN Users AS U
+ON U.UserId = RM.UserId
+WHERE U.UserId = 27 AND U.SystemRole = 'MERCHANT'
+
+SELECT * FROM InfoAccountBankInRestaurant as IABIR
+JOIN Restaurants AS R
+ON IABIR.RestaurantId = R.RestaurantId
+WHERE R.RestaurantId = 6
+
+SELECT
+	IABIR.InfoAccountBankInRestaurantId ,
+	IABIR.ACCOUNT_NAME,
+	IABIR.ACCOUNT_NO,
+	IABIR.BANK_ID,
+	IABIR.TEMPLATE,
+	IABIR.RestaurantId
+FROM Users AS U
+JOIN RestaurantManagers AS RM
+ON U.UserId = RM.UserId
+JOIN Restaurants AS R
+ON RM.RestaurantId = R.RestaurantId
+JOIN InfoAccountBankInRestaurant AS IABIR
+ON R.RestaurantId = IABIR.RestaurantId
+WHERE U.UserId = 27 AND U.SystemRole = 'MERCHANT'
+
