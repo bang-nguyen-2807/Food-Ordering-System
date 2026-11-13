@@ -1,12 +1,12 @@
 'use client'
-import { createOrderAndBill, getItemsToCart, getAddressUser } from "@/features/users/cartUser/cartUserSlice"
+import { createOrderAndBill, getItemsToCart, getAddressUser , getInfoBankRestaurant , getTotalPriceInCart} from "@/features/users/cartUser/cartUserSlice"
 import { AppDispatch, RootState } from "@/store/store"
 import { useDispatch, useSelector } from "react-redux"
 import { useEffect, useState } from "react"
 import LoadingSpinner from "@/components/spinner/loading"
 import ErrorSpinner from "@/components/spinner/error"
 import { useRouter } from "next/navigation"
-
+import BankingPayment from "./BankingPayment";
 export default function Bill({ restaurantId }: { restaurantId: string }) {
     const router = useRouter();
     const { items , addresses , loading, err } = useSelector((state: RootState) => state.cartUser);
@@ -22,10 +22,15 @@ export default function Bill({ restaurantId }: { restaurantId: string }) {
     // STATE LƯU DỮ LIỆU HÓA ĐƠN TRẢ VỀ TỪ API
     const [billData, setBillData] = useState<any>(null);
 
+    //STATE mở modal BankingPayment
+    const [isBankingModalOpen, setIsBankingModalOpen] = useState(false);
+
     useEffect(() => {
         if (UserId) {
             dispatch(getItemsToCart({ RestaurantId: restaurantId, UserId: UserId }))
             dispatch(getAddressUser({ UserId: UserId }))
+            dispatch(getInfoBankRestaurant({ RestaurantId: restaurantId }))
+            dispatch(getTotalPriceInCart({ UserId: UserId, RestaurantId: restaurantId }))
         }
     }, [restaurantId, UserId])
 
@@ -62,6 +67,14 @@ export default function Bill({ restaurantId }: { restaurantId: string }) {
             alert(err || "Không thể tạo đơn hàng! Vui lòng kiểm tra lại địa chỉ nhận hàng.");
         }
     }
+    const handleConfirmClick = () => {
+        if (paymentMethod === "BANKING") {
+            setIsBankingModalOpen(true);
+            return;
+        }
+
+        handleCheckout();
+    };
 
     if (loading) {
         return <LoadingSpinner message="Đang xử lý..." />
@@ -123,6 +136,13 @@ export default function Bill({ restaurantId }: { restaurantId: string }) {
                         >
                             <option value="CASH">Thanh toán khi nhận hàng (COD)</option>
                             <option value="BANKING">Thanh toán Chuyển khoản (Banking)</option>
+                            {/*
+                                lấy value nếu là banking thì sẽ gọi <BankingPayment/> component hiển thị mã qr để chuyển khoản, còn nếu là cash thì sẽ hiển thị thông báo "Thanh toán khi nhận hàng (COD)"
+                                sau đó kiểm tra nếu chuyển khoản thành công thì sẽ hiển thị hóa đơn. và sau đó đưa toàn bộ món ăn bên bill về trạng thái đã thanh toán.
+                                tất cả việt kiểm tra , hiện code qr đều sẽ dc viết trong component <BankingPayment/>.
+                                <BankingPayment/> là một modal khi đã xác nhận trạng thái mới hiện nút xác nhận đặt hàng(handleCheckout)
+                                trong modal này cũng sẽ phải hiển thị trạng thái thanh toán thành công hay không.
+                            */}
                         </select>
                     </div>
 
@@ -137,7 +157,7 @@ export default function Bill({ restaurantId }: { restaurantId: string }) {
                     </div>
 
                     <button 
-                        onClick={handleCheckout} 
+                        onClick={handleConfirmClick} 
                         className="w-full bg-[#ff5722] hover:bg-orange-600 text-white font-bold py-3 rounded-lg shadow transition cursor-pointer text-sm"
                     >
                         XÁC NHẬN ĐẶT HÀNG
@@ -217,6 +237,16 @@ export default function Bill({ restaurantId }: { restaurantId: string }) {
                     </div>
                 </div>
             )}
+            {isBankingModalOpen && (
+                <BankingPayment 
+                    onClose={() => setIsBankingModalOpen(false)} 
+                    onPaymentConfirmed={() => {
+                        setIsBankingModalOpen(false);
+                        handleCheckout();
+                    }} 
+                />
+            )}
         </div>
+        
     )
 }

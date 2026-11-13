@@ -1,3 +1,4 @@
+import { TotalPrice } from './cartUserSlice';
 import { otimizeSliceGET, otimizeSliceError, otimizeSlicePost , otimizeSliceDelete } from "@/features/util/helpRTK";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 export interface fetchItemsToCart {
@@ -17,15 +18,28 @@ export interface fetchAddressUser {
     AddressName: string,
     Addresses: string
 }
+export interface InfoAccountBankOfRestaurant{
+    InfoAccountBankInRestaurantId : number,
+    BANK_ID : string,
+    ACCOUNT_NO : string,
+    ACCOUNT_NAME : string
+}
+export interface TotalPrice{
+    TotalPrice : string
+}
 interface initialState {
     items: fetchItemsToCart[],
     addresses: fetchAddressUser[],
+    InfoAccountBankOfRestaurant : InfoAccountBankOfRestaurant[],
+    totalPrice: TotalPrice[],
     loading: boolean,
     err: string | null
 }
 const initialState: initialState = {
     items: [],
     addresses : [],
+    InfoAccountBankOfRestaurant : [],
+    totalPrice : [],
     loading: false,
     err: null
 }
@@ -72,6 +86,24 @@ export const getAddressUser = createAsyncThunk(// get địa chỉ người dùn
             return await otimizeSliceGET<fetchAddressUser[]>(`/user/cart/getAddressUser?UserId=${UserId}`, thunkAPI)
         } catch (err: any) {
             return otimizeSliceError(err, thunkAPI, "Không thể lấy địa chỉ người dùng")
+        }
+    }
+)
+export const getInfoBankRestaurant = createAsyncThunk(// get thông tin ngân hàng của nhà hàng
+    "cartUserSlice/getInfoBankRestaurant", async ({ RestaurantId }: { RestaurantId: string }, thunkAPI) => {
+        try {
+            return await otimizeSliceGET<InfoAccountBankOfRestaurant[]>(`/user/cart/getInfoBankRestaurant?RestaurantId=${RestaurantId}`, thunkAPI)
+        } catch (err: any) {
+            return otimizeSliceError(err, thunkAPI, "Không thể lấy thông tin ngân hàng của nhà hàng")
+        }
+    }
+)
+export const getTotalPriceInCart = createAsyncThunk(// get tổng tiền trong giỏ hàng
+    "cartUserSlice/getTotalPriceInCart", async ({ UserId, RestaurantId }: { UserId: string, RestaurantId: string }, thunkAPI) => {
+        try {
+            return await otimizeSliceGET<TotalPrice[]>(`/user/cart/getTotalPriceInCart?UserId=${UserId}&RestaurantId=${RestaurantId}`, thunkAPI)
+        } catch (err: any) {
+            return otimizeSliceError(err, thunkAPI, "Không thể lấy tổng tiền trong giỏ hàng")
         }
     }
 )
@@ -137,6 +169,31 @@ const CartUserSlice = createSlice({
     })
     .addCase(getAddressUser.rejected , (state)=>{
         state.loading = false;
+    })
+    // get info bank restaurant
+    .addCase(getInfoBankRestaurant.pending , (state)=>{
+        state.loading = true;
+        state.err = null;
+    })
+    .addCase(getInfoBankRestaurant.fulfilled , (state , action)=>{
+        state.loading = false;
+        state.InfoAccountBankOfRestaurant = action.payload;
+    })
+    .addCase(getInfoBankRestaurant.rejected , (state)=>{
+        state.loading = false;
+    })
+    // get total price in cart
+    .addCase(getTotalPriceInCart.pending , (state)=>{
+        state.loading = true;
+        state.err = null;
+    })
+    .addCase(getTotalPriceInCart.fulfilled , (state , action)=>{
+        state.loading = false;
+        state.totalPrice = action.payload;
+    })
+    .addCase(getTotalPriceInCart.rejected , (state)=>{
+        state.loading = false;
+        state.err = null;
     })
     }
 })

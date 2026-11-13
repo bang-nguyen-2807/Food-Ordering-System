@@ -61,7 +61,7 @@ function TopbarContent({
        router.push("infoRestaurant")
     }
     if((pathname?.startsWith("/users"))){
-       router.push("infoUser")
+       router.push("/users/infoUser")
     }
   }
 
