@@ -68,4 +68,25 @@ export class CartUserController{
             return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({message : "Internal server error"});
         }
     }
+    getInfoBankRestaurant = async (req : Request, res : Response) => {
+        try{
+            const RestaurantId = req.query.RestaurantId as string;
+            const result = await this.cartUserService.getInfoBankRestaurant(RestaurantId);
+            return res.status(StatusCodes.OK).json(result);
+        }catch(err){
+            console.log(err);
+            return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({message : "Internal server error"});
+        }
+    }
+    getTotalPriceInCart = async (req : Request, res : Response) => {
+        try{
+            const UserId = req.query.UserId as string;
+            const RestaurantId = req.query.RestaurantId as string;
+            const result = await this.cartUserService.getTotalPriceInCart(UserId, RestaurantId);
+            return res.status(StatusCodes.OK).json(result);
+        }catch(err){
+            console.log(err);
+            return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({message : "Internal server error"});
+        }
+    }
 }

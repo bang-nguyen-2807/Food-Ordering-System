@@ -51,5 +51,7 @@ VERSION 1
                - create infoUserInRestaurant slice to manage state 
                - use https://api.vietqr.io/v2/banks to GET LIST BANK for restaurant to it bank transfer(chuyển khoản) and payment
                - create CRUD about account bank for restaurant to manage account bank and create QR code for payment
+    UPDATE 4.9 - create api get info bank restaurant for user to show info bank restaurant in bill page
+               - create banking payment modal for user to pay by bank transfer
                
 

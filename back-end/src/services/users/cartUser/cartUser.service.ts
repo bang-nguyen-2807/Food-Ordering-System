@@ -20,4 +20,14 @@ export class CartUserService{
     async getAddressUser(UserId : string){
         return this.cartUserRepo.getAddressUser(UserId)
     }
+    async getInfoBankRestaurant(RestaurantId : string){
+        const result = await this.cartUserRepo.getInfoBankRestaurant(RestaurantId)
+        if(result.length < 0){
+            return "Không có thông tin ngân hàng của nhà hàng"
+        }
+        return result
+    }
+    async getTotalPriceInCart(UserId : string , RestaurantId : string){
+        return this.cartUserRepo.getTotalPriceInCart(UserId, RestaurantId)
+    }
 }

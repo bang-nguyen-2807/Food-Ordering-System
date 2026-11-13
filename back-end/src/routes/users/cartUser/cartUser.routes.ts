@@ -7,4 +7,6 @@ router.get("/fetchItemsToCart/:RestaurantId", cartUserController.fetchItemsToCar
 router.delete("/deleteItemsFromCart/:RestaurantId", cartUserController.deleteItemsFromCart);// xóa món ăn trong giỏ
 router.post("/createOrderAndBill/:RestaurantId", cartUserController.createOrderAndBill);// tạo đơn hàng và hóa đơn
 router.get("/getAddressUser", cartUserController.getAddressUser);// get địa chỉ người dùng
+router.get("/getInfoBankRestaurant", cartUserController.getInfoBankRestaurant);// get thông tin ngân hàng của nhà hàng
+router.get("/getTotalPriceInCart", cartUserController.getTotalPriceInCart);// get tổng tiền trong giỏ hàng
 export default router;

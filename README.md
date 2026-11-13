@@ -11,6 +11,7 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
 - [4. Sơ Đồ Quan Hệ Cơ Sở Dữ Liệu (ERD)](#4-sơ-đồ-quan-hệ-cơ-sở-dữ-liệu-erd)
 - [5. Hướng Dẫn Cài Đặt & Khởi Chạy](#5-hướng-dẫn-cài-đặt--khởi-chạy)
 - [6. Cấu Trúc Thư Mục](#6-cấu-trúc-thư-mục)
+- [7. Thiết kế tính năng QR Banking](#7-thiết-kế-tính-năng-qr-banking)
 
 ---
 
@@ -138,6 +139,26 @@ graph TD
    - Quản lý danh mục món ăn dùng chung toàn hệ thống.
    - Tạo mã khuyến mãi: Thiết lập ngày bắt đầu, ngày hết hạn, giới hạn số lượt dùng và số tiền giảm tối đa.
 
+### Tài khoản ngân hàng của nhà hàng
+
+Nhà hàng cần cấu hình tài khoản nhận tiền trước khi khách có thể thanh toán bằng QR:
+
+- Chọn ngân hàng từ danh sách VietQR.
+- Nhập mã ngân hàng/BIN (`BANK_ID`), số tài khoản và tên chủ tài khoản.
+- Chọn mẫu QR (`TEMPLATE`).
+- Xem, thêm, cập nhật hoặc xóa tài khoản nhận tiền.
+- Không cho phép một nhà hàng lưu trùng cùng một số tài khoản.
+
+Các API quản lý tài khoản ngân hàng:
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/restaurant/infoRestaurant/getListBank` | Lấy danh sách ngân hàng từ VietQR |
+| `GET` | `/restaurant/infoRestaurant/getInfoAccountBank?UserId={UserId}` | Xem tài khoản của nhà hàng |
+| `POST` | `/restaurant/infoRestaurant/addAccountBank?UserId={UserId}` | Tạo tài khoản nhận tiền |
+| `PUT` | `/restaurant/infoRestaurant/updateAccountBank?UserId={UserId}` | Cập nhật tài khoản |
+| `DELETE` | `/restaurant/infoRestaurant/deleteAccountBank?UserId={UserId}` | Xóa tài khoản |
+
 ---
 
 ## 🗄️ 4. Sơ Đồ Quan Hệ Cơ Sở Dữ Liệu (ERD)
@@ -247,6 +268,17 @@ erDiagram
         int OrderId FK
         string PaymentMethod
         string PaymentStatus
+    }
+
+    Restaurants ||--o{ InfoAccountBankInRestaurant : "nhận thanh toán QR"
+
+    InfoAccountBankInRestaurant {
+        int InfoAccountBankInRestaurantId PK
+        int RestaurantId FK
+        string BANK_ID "Mã BIN"
+        string ACCOUNT_NO
+        string ACCOUNT_NAME
+        string TEMPLATE
     }
 
     ProductReview {
@@ -361,6 +393,20 @@ Food-Ordering-System/
 ├── queryDB.sql                  # Các câu lệnh truy vấn mẫu
 └── README.md                    # Tài liệu hướng dẫn dự án
 ```
+
+---
+
+## 💳 7. Chức năng QR Banking
+
+- Nhà hàng thêm, xem, sửa và xóa tài khoản ngân hàng nhận tiền.
+- Nhà hàng chọn ngân hàng và mẫu QR VietQR.
+- Khách hàng chọn phương thức thanh toán chuyển khoản.
+- Hiển thị mã QR theo tài khoản ngân hàng và tổng tiền đơn hàng.
+- Khách hàng xác nhận đã chuyển khoản.
+- Lưu trạng thái thanh toán của hóa đơn.
+- Hỗ trợ các trạng thái: `UNPAID`, `PENDING`, `PAID`, `FAILED`, `REFUNDED`
+  và `PARTIALLY_REFUNDED`.
+- Dự kiến tích hợp webhook hoặc cổng thanh toán để xác minh giao dịch tự động.
 
 ---
 

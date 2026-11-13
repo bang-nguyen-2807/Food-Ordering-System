@@ -219,4 +219,38 @@ export class CartUserRepo{
             { name: "UserId", type: sql.Int, value: parseInt(UserId) }
         ]);
     }
+    async getInfoBankRestaurant(RestaurantId : string){ // get info bank of restaurant
+        const query = `
+            SELECT 
+                InfoAccountBankInRestaurantId , 
+                BANK_ID,
+                ACCOUNT_NO,
+                ACCOUNT_NAME
+            FROM InfoAccountBankInRestaurant AS IABIR
+            JOIN Restaurants AS R
+            ON IABIR.RestaurantId = R.RestaurantId
+            WHERE R.RestaurantId = @RestaurantId
+        `;
+        return DbHelpQueryRepo.excuteQuery(query, [
+            { name: "RestaurantId", type: sql.Int, value: parseInt(RestaurantId) }
+        ]);
+    }
+    async getTotalPriceInCart(UserId : string , RestaurantId : string){ // get total price in cart
+        const query = `
+            SELECT 
+                                    -- Số lượng trong giỏ
+                (CI.Quantity * MI.Price) AS TotalPrice -- Thành tiền = Số lượng * Đơn giá
+            FROM Cart AS C
+            INNER JOIN CartItems AS CI 
+                ON C.CartId = CI.CartId
+            INNER JOIN MenuItems AS MI 
+                ON CI.MenuItemId = MI.MenuItemId
+            WHERE C.UserId = @UserId
+            AND C.RestaurantId = @RestaurantId;
+        `
+        return DbHelpQueryRepo.excuteQuery(query, [
+            { name: "UserId", type: sql.Int, value: parseInt(UserId) },
+            { name: "RestaurantId", type: sql.Int, value: parseInt(RestaurantId) }
+        ]);
+    }
 }
