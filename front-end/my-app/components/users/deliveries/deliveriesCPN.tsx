@@ -8,6 +8,7 @@ import ErrorSpinner from "@/components/spinner/error";
 import { GeocodeAddress } from "@/components/map/geocodingUser"
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { getSocket } from "@/lib/socket";
 const MapLeaflet = dynamic(
     () => import("@/components/map/mapLeaflet"),
     {
@@ -16,6 +17,7 @@ const MapLeaflet = dynamic(
 );
 import { Check, Phone, MessageSquare, Truck, Star, ArrowLeft} from "lucide-react";
 import { addReviewItems } from "@/features/users/desOrderItems/desOrderItemsSlice"
+import { SOCKET_EVENTS } from "@/lib/socketEvent"
 
 export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
     const orderId = OrderId
@@ -35,6 +37,32 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
         dispatch(getAddressUserPlaceOrder({ UserId: UserId, OrderId: String(orderId) })) // địa chỉ người đặt hàng
         dispatch(getStatusDeliveries({ UserId: UserId, OrderId: String(orderId) })) // trạng thái đơn hàng
     }, [UserId, orderId])
+    // socket io realtime update status deliveries
+    useEffect(()=>{
+        const socket = getSocket();
+        if(!socket || !UserId || !orderId) return;
+        const joinOrderRoom = ()=>{ // join room orderId
+            socket.emit(SOCKET_EVENTS.ORDER_DELIVERY_STATUS_UPDATE_JOIN , {orderId : String(orderId)})
+        }
+        const handleDeliveryStatusUpdate = (payload : {orderId : number | string , userId : string , updateAt : string})=>{
+            //tránh xử lí event của đơn hàng khác
+            if(String(payload.orderId) !== String(orderId)) return;
+            // socket báo thay đổi , gọi api để lấy trạng thái mới nhất
+            dispatch(getStatusDeliveries({ UserId: UserId, OrderId: String(orderId) }))
+        }
+        socket.on(SOCKET_EVENTS.ORDER_DELIVERY_STATUS_UPDATE , handleDeliveryStatusUpdate)
+        socket.on("connect" , joinOrderRoom)
+        if(socket.connected) { // nếu socket đã kết nối thì join room ngay
+            joinOrderRoom();
+        }else{
+            socket.connect(); // nếu socket chưa kết nối thì connect và join room
+        }
+        return ()=>{
+            socket.emit(SOCKET_EVENTS.ORDER_DELIVERY_STATUS_UPDATE_SUCCESS , {orderId : String(orderId)}) // leave room orderId
+            socket.off(SOCKET_EVENTS.ORDER_DELIVERY_STATUS_UPDATE , handleDeliveryStatusUpdate) // remove event listener
+            socket.off("connect" , joinOrderRoom) // remove event listener
+        }
+    },[UserId , orderId , dispatch])
     // lấy lat lng của người đặt hàng
     useEffect(() => {
         if (AddressUsersPlaceOrder.length > 0 && AddressUsersPlaceOrder[0]?.AddressUsersPlaceOrder) {

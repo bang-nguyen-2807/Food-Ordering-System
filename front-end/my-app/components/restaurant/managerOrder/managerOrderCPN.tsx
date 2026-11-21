@@ -6,6 +6,8 @@ import { useEffect , useState } from "react";
 import ErrorSpinner from "@/components/spinner/error";
 import LoadingSpinner from "@/components/spinner/loading";
 import { User, MapPin, Bell, Tag } from "lucide-react";
+import { getSocket } from "@/lib/socket";
+import { SOCKET_EVENTS } from "@/lib/socketEvent";
 
 const ORDER_STATUS_TABS = [
   { label: "Tất cả", value: "" },
@@ -25,11 +27,65 @@ export default function ManagerOrderCPN(){
     const UserId = String(user?.UserId || "");
     const [OrderStatus , setOrderStatus] = useState("");
 
+    // tải lại danh sách khi có đơn (socket.io)
+    useEffect(()=>{
+        if(!UserId) return;
+        const socket = getSocket();
+        if(!socket) return;
+        const handleConnect =()=>{console.log("Socket.io đã kết nối với server")}
+        const handleStatusUpdate = (payload : {OrderId : number | string , StatusOrder : string})=>{
+            console.log("đơn hàng đã thay đổi trạng thái" , payload);
+            dispatch(fetchManagerOrder({UserId , OrderStatus}));
+        }
+        const handleSocketError = (error : {message : string}) => {console.error("Lỗi socket.io: " , error.message)}
+        socket.on("connect" , handleConnect);
+        socket.on(SOCKET_EVENTS.ORDER_STATUS_UPDATE , handleStatusUpdate);
+        socket.on(SOCKET_EVENTS.SOCKET_ERROR , handleSocketError);
+        if(!socket.connected){
+            socket.connect();
+        }
+        return ()=>{
+            socket.off("connect" , handleConnect);
+            socket.off(SOCKET_EVENTS.ORDER_STATUS_UPDATE , handleStatusUpdate);
+            socket.off(SOCKET_EVENTS.SOCKET_ERROR , handleSocketError);
+        }
+    } , [UserId , OrderStatus , dispatch]);
+
     useEffect(()=>{
         if (UserId) {
             dispatch(fetchManagerOrder({UserId , OrderStatus}));
         }
     },[UserId , OrderStatus , dispatch]);
+
+    useEffect(()=>{
+        const socket = getSocket();
+        if(!socket || dataManagerOrder.length === 0) return;
+        const joinRooms = ()=>{
+            dataManagerOrder.forEach((order) => {
+                socket.emit(
+                    SOCKET_EVENTS.ORDER_STATUS_UPDATE_JOIN,
+                    { orderId: String(order.OrderId) }
+                );
+            })
+        }
+        const leaveRooms = ()=>{
+            dataManagerOrder.forEach((order) => {
+                socket.emit(
+                    SOCKET_EVENTS.ORDER_STATUS_UPDATE_SUCCESS,
+                    { orderId: String(order.OrderId) }
+                );
+            })
+        }
+        if(socket.connected){
+            joinRooms()
+        } else{
+            socket.once("connect" , joinRooms) // khi socket.io kết nối xong thì join room .once là đúng 1 lần
+        }
+        return ()=>{
+            socket.off("connect" , joinRooms)
+            leaveRooms()
+        }
+    } , [dataManagerOrder])
 
     if(loading){
         return <LoadingSpinner message="Đang tải danh sách đơn hàng..."/>

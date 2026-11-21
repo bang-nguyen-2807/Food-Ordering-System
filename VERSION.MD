@@ -53,5 +53,7 @@ VERSION 1
                - create CRUD about account bank for restaurant to manage account bank and create QR code for payment
     UPDATE 4.9 - create api get info bank restaurant for user to show info bank restaurant in bill page
                - create banking payment modal for user to pay by bank transfer
+    UPDATE 5   - Create socket.io and socket.io-client for web real time
+               - BUILD socket.io for shipper to update status order real time in user
                
 

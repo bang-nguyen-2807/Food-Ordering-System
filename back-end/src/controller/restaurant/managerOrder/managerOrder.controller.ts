@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ManagerOrderService } from "../../../services/restaurant/managerOrder/managerOrder.service";
 import { StatusCodes } from "http-status-codes";
+import { EmitOrderStatusUpdate } from "../../../socket/emit/restaurant/managerOrder/managerOrder.emit";
 
 export class ManagerOrderController {
     private managerOrderService: ManagerOrderService;
@@ -29,6 +30,7 @@ export class ManagerOrderController {
         if(!result){
             return res.status(StatusCodes.BAD_REQUEST).json({message : "Bad Request"});
         }
+        EmitOrderStatusUpdate({orderId : OrderId , orderStatus : OrderStatus});
         return res.status(StatusCodes.OK).json(result);
     }
 }

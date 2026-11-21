@@ -95,7 +95,7 @@ export default function MapLeaflet({ latShip, lngShip, latRes, lngRes, zoom, wid
     if (!isShipValid || !isResValid) {
         return (
             <div style={{ width: width, height: height }} className="flex items-center justify-center bg-gray-50 text-gray-400 text-sm">
-                Đang chờ tọa độ hợp lệ...
+                Đang chờ shipper nhận hàng...
             </div>
         );
     }

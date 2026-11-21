@@ -1,6 +1,7 @@
 import { StatusCodes } from "http-status-codes";
 import { OrderingService } from "../../../services/shiper/ordering/ordering.service";
 import { Request, Response, NextFunction } from "express";
+import { emitUpdateNextStatusOrder } from "../../../socket/emit/shipper/ordering.emit";
 
 export class OrderingController {
     private orderingService: OrderingService
@@ -30,6 +31,12 @@ export class OrderingController {
                 return res.status(StatusCodes.BAD_REQUEST).json({ message: "OrderId and UserId are required" })
             }
             const result = await this.orderingService.UpdateNextStatusOrder(req);
+            if (!result) {
+                return res.status(StatusCodes.BAD_REQUEST).json({
+                    message: "Không thể cập nhật trạng thái đơn hàng",
+                });
+            }
+            emitUpdateNextStatusOrder({orderId : OrderId , userId : UserId})
             return res.status(StatusCodes.OK).json(result);
         } catch (error) {
             return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ message: "Internal server error" })
