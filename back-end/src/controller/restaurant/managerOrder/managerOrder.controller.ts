@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { ManagerOrderService } from "../../../services/restaurant/managerOrder/managerOrder.service";
 import { StatusCodes } from "http-status-codes";
 import { EmitOrderStatusUpdate } from "../../../socket/emit/restaurant/managerOrder/managerOrder.emit";
+import { EmitOrderStatusUpdateFindingShipper } from "../../../socket/emit/restaurant/managerOrder/managerOrderUpdateFindingShipper.emit";
 
 export class ManagerOrderController {
     private managerOrderService: ManagerOrderService;
@@ -31,6 +32,9 @@ export class ManagerOrderController {
             return res.status(StatusCodes.BAD_REQUEST).json({message : "Bad Request"});
         }
         EmitOrderStatusUpdate({orderId : OrderId , orderStatus : OrderStatus});
+        if(OrderStatus === "READY_FOR_PICKUP"){ // nếu trạng thái đơn hàng là đang tìm tài xế thì phát sự kiện cho shipper
+            EmitOrderStatusUpdateFindingShipper({orderId : OrderId , orderStatus : OrderStatus});
+        }
         return res.status(StatusCodes.OK).json(result);
     }
 }

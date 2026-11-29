@@ -55,5 +55,7 @@ VERSION 1
                - create banking payment modal for user to pay by bank transfer
     UPDATE 5   - Create socket.io and socket.io-client for web real time
                - BUILD socket.io for shipper to update status order real time in user
+    UPDATE 5.1 - create socket.io for restaurant to update status order real time in user
+               - create socket.io for restaurant to update status order real time in shipper (receive order)
                
 

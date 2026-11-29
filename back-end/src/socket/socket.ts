@@ -4,6 +4,8 @@ import {Server} from "socket.io"
 import { verifyToken } from "../utils/jwt";
 import { UpdateOrderStatusController } from "./handlers/restaurant/managerOrder/managerOrder.handle";
 import { UpdateNextStatusOrder } from "./handlers/shipper/ordering.handle";
+import { createOrderAndBill } from "./handlers/users/cart/cartUser.handle";
+import { UpdateOrderStatusFindingShipperController } from "./handlers/restaurant/managerOrder/managerOrderUpdateFindingShipper.handle";
 interface SocketUser{
     UserId : number | string;
     Email : string;
@@ -53,6 +55,7 @@ export const initSocket = (httpServer : HttpServer)=>{ // khởi tạo máy ch�
         }
         if (socket.user?.SystemRole === "SHIPPER") {
             await socket.join(`shipper:${socket.user?.UserId}`);
+            await socket.join("shippers:available"); // room chung của tất cả shipper 
         }
 
         if (socket.user?.SystemRole === "CUSTOMER") {
@@ -63,8 +66,10 @@ export const initSocket = (httpServer : HttpServer)=>{ // khởi tạo máy ch�
             await socket.join("admin");
         }
         // users
+        createOrderAndBill(socket);
         // restaurant
         UpdateOrderStatusController(socket);
+        UpdateOrderStatusFindingShipperController(socket);
         // shipper
         UpdateNextStatusOrder(socket);
         // admin

@@ -8,6 +8,7 @@ import LoadingSpinner from "@/components/spinner/loading";
 import { User, MapPin, Bell, Tag } from "lucide-react";
 import { getSocket } from "@/lib/socket";
 import { SOCKET_EVENTS } from "@/lib/socketEvent";
+import { getInfoAccountBank } from "@/features/restaurant/infoUserInRestaurant/infoUserInRestaurantSlice";
 
 const ORDER_STATUS_TABS = [
   { label: "Tất cả", value: "" },
@@ -23,6 +24,8 @@ const ORDER_STATUS_TABS = [
 export default function ManagerOrderCPN(){
     const dispatch = useDispatch<AppDispatch>();
     const {dataManagerOrder , loading , error} = useSelector((state : RootState) => state.restaurantManagerOrder);
+    const { infoAccountBank } = useSelector((state: RootState) => state.infoUserInRestaurant);
+    const RestaurantId = infoAccountBank[0]?.RestaurantId;
     const {user} = useSelector((state : RootState)=> state.login);
     const UserId = String(user?.UserId || "");
     const [OrderStatus , setOrderStatus] = useState("");
@@ -54,9 +57,33 @@ export default function ManagerOrderCPN(){
     useEffect(()=>{
         if (UserId) {
             dispatch(fetchManagerOrder({UserId , OrderStatus}));
+            dispatch(getInfoAccountBank(UserId));
         }
     },[UserId , OrderStatus , dispatch]);
-
+    // tải lại danh sách khi có người dùng đặt hàng (socket.io)
+    useEffect(()=>{
+        if(!UserId) return;
+        const socket = getSocket();
+        if(!socket) return;
+        const handleConnect = ()=>{console.log("Socket.io đã kết nối với server")}
+        const handelCreateOrderInUser = (payload : {restaurantId : number , order : any , createdAt : string})=>{
+            console.log("Người dùng đã tạo đơn hàng mới: " , payload);
+            dispatch(fetchManagerOrder({UserId , OrderStatus}));
+        }
+        const handleSocketError = (error : {message : string}) => {console.error("Lỗi socket.io: " , error.message)}
+        socket.on("connect" , handleConnect);
+        socket.on(SOCKET_EVENTS.CREATE_ORDER , handelCreateOrderInUser);
+        socket.on(SOCKET_EVENTS.SOCKET_ERROR , handleSocketError);
+        if(!socket.connected){
+            socket.connect();
+        }
+        return ()=>{
+            socket.off("connect" , handleConnect);
+            socket.off(SOCKET_EVENTS.CREATE_ORDER , handelCreateOrderInUser);
+            socket.off(SOCKET_EVENTS.SOCKET_ERROR , handleSocketError);
+        }
+    } , [UserId , OrderStatus , dispatch]);
+    // tham gia room của các đơn hàng hiện có để nhận thông báo trạng thái đơn hàng (socket.io)
     useEffect(()=>{
         const socket = getSocket();
         if(!socket || dataManagerOrder.length === 0) return;
@@ -86,6 +113,27 @@ export default function ManagerOrderCPN(){
             leaveRooms()
         }
     } , [dataManagerOrder])
+    // tham gia room khi cs người dùng đặt hàng
+    useEffect(()=>{
+        const socket = getSocket();
+        if(!socket) return;
+        if(!RestaurantId) return;
+        const joinRooms = ()=>{
+            socket.emit(SOCKET_EVENTS.CREATE_ORDER_JOIN , {RestaurantId : String(RestaurantId)})
+        }
+        const leaveRooms = ()=>{
+            socket.emit(SOCKET_EVENTS.CREATE_ORDER_SUCCESS , {RestaurantId : String(RestaurantId)})
+        }
+        if(socket.connected){
+            joinRooms()
+        } else{
+            socket.once("connect" , joinRooms) // khi socket.io kết nối xong thì join room .once là đúng 1 lần
+        }
+        return ()=>{
+            socket.off("connect" , joinRooms)
+            leaveRooms()
+        }
+    } , [infoAccountBank])
 
     if(loading){
         return <LoadingSpinner message="Đang tải danh sách đơn hàng..."/>

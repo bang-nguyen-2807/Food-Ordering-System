@@ -29,6 +29,8 @@ import {
 import { fetchAddressFromOSM } from "@/features/util/location";
 import ShipperLocation from "@/components/location/shipper/shiperLocation";
 import { useRouter } from "next/navigation";
+import { getSocket } from "@/lib/socket";
+import { SOCKET_EVENTS } from "@/lib/socketEvent";
 export default function DashboardCPN() {
   const dispatch = useDispatch<AppDispatch>();
   const { infoDashboardOrderShipper, infoTotal, loading, err } = useSelector(
@@ -42,12 +44,60 @@ export default function DashboardCPN() {
   const UserId = String(user?.UserId || ""); // lấy userId
   const apiKey = process.env.NEXT_PUBLIC_API_KEY as string;
   const router = useRouter();
+  const orderId = infoDashboardOrderShipper[0]?.OrderId;
   useEffect(() => {
     if (UserId) {
       dispatch(fetchTotalOrder(String(UserId)));
       dispatch(getAvailableDeliveries({ UserId, radiusMeter }));
     }
   }, [UserId, dispatch, radiusMeter]);
+  // tải lại danh sách khi nhà hàng tìm shipper
+  useEffect(()=>{
+    if(!UserId) return;
+    const socket = getSocket();
+    if(!socket) return;
+    const handleConnect = ()=>{
+      console.log("--> Kết nối socket.io thành công với server");
+    }
+    const handleReceiveOrder = (payload : {orderId: string, orderStatus: string , updatedAt: string})=>{
+      console.log("--> Nhận sự kiện từ server:", payload);
+      dispatch(getAvailableDeliveries({ UserId, radiusMeter }));
+    }
+    const handleReceiveOrderFail = (err : {message: string})=>{console.log("--> Nhận sự kiện lỗi từ server:", err.message);}
+    socket.on("connect" , handleConnect);
+    socket.on(SOCKET_EVENTS.ORDER_STATUS_UPDATE_FINDING_DRIVER, handleReceiveOrder);
+    socket.on(SOCKET_EVENTS.SOCKET_ERROR, handleReceiveOrderFail);
+    if(!socket.connected) {
+      socket.connect();
+    }
+    return ()=>{
+      socket.off("connect" , handleConnect);
+      socket.off(SOCKET_EVENTS.ORDER_STATUS_UPDATE_FINDING_DRIVER, handleReceiveOrder);
+      socket.off(SOCKET_EVENTS.SOCKET_ERROR, handleReceiveOrderFail);
+    }
+  }, [UserId, dispatch, radiusMeter]);
+  // tham gia room của đơn hàng để nhận thông báo hiện đơn hàng
+  useEffect(()=>{
+    const socket = getSocket();
+    if(!socket) return;
+    if(!orderId) return;
+    const joinRoom = ()=>{
+      socket.emit(SOCKET_EVENTS.ORDER_STATUS_UPDATE_DRIVER_JOIN, {orderId});
+    }
+    const leaveRoom = ()=>{
+      socket.emit(SOCKET_EVENTS.ORDER_STATUS_UPDATE_DRIVER_SUCCESS, {orderId});
+    }
+    if(socket.connected){
+      joinRoom();
+    }else{
+      socket.once("connect" , joinRoom);
+    }
+    return ()=>{
+      socket.off("connect" , joinRoom);
+      leaveRoom();
+    }
+
+  } , [orderId]);
 
   const getPosition = () => {
     // get longitude and latitude

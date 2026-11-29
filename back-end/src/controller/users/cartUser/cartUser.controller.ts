@@ -1,6 +1,7 @@
 import { StatusCodes } from "http-status-codes";
 import { CartUserService } from "../../../services/users/cartUser/cartUser.service";
 import { Request, Response } from "express";
+import { emitCreateOrderAndBill } from "../../../socket/emit/users/cart/cartUser.emit";
 export class CartUserController{
     private cartUserService : CartUserService;
     constructor(){
@@ -52,6 +53,10 @@ export class CartUserController{
             const CodeSaleId = req.query.CodeSaleId as string;
             const DeliveryFee = req.query.DeliveryFee as string;
             const result = await this.cartUserService.createOrderAndBill(UserId, RestaurantId, UserAddressId, DeliveryAddress, PaymentMethod, CodeSaleId, DeliveryFee);
+            if(!result || result.length === 0){
+                return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({message : "Không thể tạo đơn hàng"});
+            }
+            emitCreateOrderAndBill({restaurantId : Number(RestaurantId) , order : result[0]}); // phát sự kiện socket.io để thông báo cho nhà hàng có đơn hàng mới
             return res.status(StatusCodes.OK).json(result);
         }catch(err){
             console.log(err);
