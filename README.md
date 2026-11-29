@@ -12,6 +12,7 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
 - [5. Hướng Dẫn Cài Đặt & Khởi Chạy](#5-hướng-dẫn-cài-đặt--khởi-chạy)
 - [6. Cấu Trúc Thư Mục](#6-cấu-trúc-thư-mục)
 - [7. Thiết kế tính năng QR Banking](#7-thiết-kế-tính-năng-qr-banking)
+- [8. Realtime với Socket.IO](#8-realtime-với-socketio)
 
 ---
 
@@ -23,6 +24,7 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
   $$\text{Vị trí Shipper} \longrightarrow \text{Nhà hàng (Lấy món)} \longrightarrow \text{Địa chỉ Khách (Giao hàng)}$$
 * **Thuật toán Fallback Geocoding (Photon API)**: Tự động phân tích và bóc tách địa chỉ văn bản của người dùng để tìm tọa độ (Kinh độ/Vĩ độ) chính xác ngay cả khi địa chỉ nhập vào bị thiếu hoặc viết tắt.
 * **Theo dõi đơn hàng theo thời gian thực (Live Order Tracking)**: Khách hàng có thể theo dõi tiến độ di chuyển và vị trí của Shipper ngay trên giao diện trực quan.
+* **Cập nhật đơn hàng realtime bằng Socket.IO**: Nhà hàng nhận thông báo đơn mới, shipper nhận thông báo khi có đơn sẵn sàng giao, và khách hàng theo dõi trạng thái giao hàng mà không cần tải lại trang.
 
 ### 🤖 Trợ Lý Trí Tuệ Nhân Tạo (Google Gemini AI)
 * **AI Chatbot cho Khách hàng (Customer Support)**: Tư vấn chọn món ăn theo sở thích, gợi ý thực đơn phù hợp, giải đáp thông tin món ăn và trạng thái đơn hàng.
@@ -59,6 +61,7 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
 | | **Lucide React** | Bộ icon giao diện trực quan |
 | **Backend** | **Node.js & Express 5** | RESTful API Server hiệu năng cao |
 | | **TypeScript** | Định kiểu tĩnh an toàn, hạn chế lỗi runtime |
+| | **Socket.IO** | Giao tiếp realtime hai chiều; phân phối event qua các room |
 | | **Controller - Service - Repository** | Kiến trúc Clean Architecture tách biệt logic rõ ràng |
 | | **Google Generative AI SDK** | Kết nối Gemini AI Model (`gemini-3.5-flash-lite`) |
 | | **Bcrypt & JWT** | Băm mật khẩu và cấp phát token phiên đăng nhập |
@@ -407,6 +410,80 @@ Food-Ordering-System/
 - Hỗ trợ các trạng thái: `UNPAID`, `PENDING`, `PAID`, `FAILED`, `REFUNDED`
   và `PARTIALLY_REFUNDED`.
 - Dự kiến tích hợp webhook hoặc cổng thanh toán để xác minh giao dịch tự động.
+
+---
+
+## ⚡ 8. Realtime với Socket.IO
+
+Socket.IO được dùng để báo cho giao diện biết khi có sự kiện mới. Sau khi nhận event, frontend gọi API hiện có để tải dữ liệu mới nhất; database và API vẫn là nguồn dữ liệu chính. Nếu người dùng offline lúc event được gửi, event không được phát lại, vì vậy frontend vẫn cần tải dữ liệu ban đầu và có thể tải lại sau khi kết nối lại.
+
+### Cấu trúc và trách nhiệm
+
+| Thành phần | Vai trò |
+|---|---|
+| `back-end/src/server.ts` | Tạo HTTP server và khởi tạo Socket.IO trên cùng server. |
+| `back-end/src/socket/socket.ts` | Xác thực JWT khi kết nối, đưa socket vào room theo vai trò và đăng ký các handler. |
+| `back-end/src/socket/events.ts` | Khai báo tên event phía backend. Tên tương ứng phía frontend nằm trong `front-end/my-app/lib/socketEvent.ts`. Hai bên phải khớp nhau. |
+| `back-end/src/socket/handlers/` (`*.handle.ts`) | Lắng nghe event client gửi lên, ví dụ tham gia hoặc rời room. |
+| `back-end/src/socket/emit/` (`*.emit.ts`) | Phát event từ backend đến một room hoặc socket. Controller gọi emitter sau khi xử lý nghiệp vụ thành công. |
+| `front-end/my-app/lib/socket.ts` | Tạo và tái sử dụng Socket.IO client; gửi access token qua `auth.token`. Kết nối được bật thủ công bằng `socket.connect()`. |
+| Các React component | Đăng ký `socket.on(...)`, xử lý event, gọi API/dispatch để cập nhật giao diện và gỡ listener khi unmount. |
+
+### Kết nối và room
+
+Backend xác minh JWT trước khi chấp nhận kết nối. Khi kết nối thành công, socket được phân vào room theo vai trò:
+
+| Vai trò | Room |
+|---|---|
+| Nhà hàng | `merchant:{UserId}` |
+| Shipper | `shipper:{UserId}` và `shippers:available` |
+| Khách hàng | `user:{UserId}` |
+| Admin | `admin` |
+
+Các luồng theo dõi một đơn cụ thể dùng room `order:{OrderId}`. Room `shippers:available` dùng để phát thông báo đơn mới tới shipper đang online; không cần shipper biết `OrderId` trước khi nhận thông báo.
+
+Frontend lấy socket bằng `getSocket()`. Client hiện đặt `autoConnect: false`, vì vậy component cần gọi `socket.connect()` nếu socket chưa kết nối. Đăng ký listener trước khi kết nối để tránh bỏ lỡ event. Khi component unmount, gọi `socket.off(...)` để gỡ đúng listener.
+
+### Luồng realtime hiện có
+
+1. **Khách đặt đơn → nhà hàng nhận đơn mới**
+   - Backend tạo đơn thành công rồi phát `order:create` vào room `restaurant:{RestaurantId}`.
+   - Giao diện nhà hàng lắng nghe event và dispatch tải lại danh sách đơn.
+2. **Nhà hàng chuẩn bị xong → shipper nhận thông báo đơn khả dụng**
+   - Khi `Orders.OrderStatus` chuyển thành `READY_FOR_PICKUP`, backend tạo bản ghi giao hàng với `Deliveries.DeliveryStatus = FINDING_DRIVER`.
+   - Backend phát `order:status-update-finding-driver` vào room `shippers:available`.
+   - Dashboard shipper lắng nghe event rồi dispatch `getAvailableDeliveries`, gọi API `/shipper/dashboard/getAvailableDeliveries` và cập nhật Redux state.
+3. **Shipper cập nhật trạng thái giao hàng → khách hàng thấy tiến độ mới**
+   - Backend phát `order:delivery-status-update` vào room `order:{OrderId}` sau khi cập nhật trạng thái giao hàng.
+   - Giao diện theo dõi đơn của khách hàng nhận event và gọi lại API lấy trạng thái mới.
+4. **Cập nhật trạng thái đơn nhà hàng**
+   - Backend phát `order:status-update` vào room `order:{OrderId}`; các giao diện đang theo dõi đơn đó có thể tải lại thông tin tương ứng.
+
+### Các event chính
+
+| Event | Hướng | Mục đích |
+|---|---|---|
+| `order:create` | Backend → nhà hàng | Báo có đơn mới được tạo. |
+| `order:status-update` | Backend → room đơn hàng | Báo trạng thái đơn nhà hàng thay đổi. |
+| `order:status-update-finding-driver` | Backend → `shippers:available` | Báo có đơn vừa sẵn sàng để shipper nhận. |
+| `order:delivery-status-update` | Backend → room đơn hàng | Báo trạng thái giao hàng thay đổi. |
+| `order:create-join` / `order:create-success` | Frontend → backend | Tham gia/rời room nhà hàng nhận thông báo đơn mới. |
+| `order:status-update-join` / `order:status-update-success` | Frontend → backend | Tham gia/rời room theo dõi trạng thái đơn. |
+| `order:delivery-status-update-join` / `order:delivery-status-update-success` | Frontend → backend | Tham gia/rời room theo dõi trạng thái giao hàng. |
+| `socket:error` | Backend → frontend | Báo lỗi xử lý Socket.IO. |
+
+### Cấu hình và kiểm tra
+
+- Backend dùng `FRONTEND_URL` để cấu hình CORS cho Socket.IO; mặc định là `http://localhost:3000`.
+- Frontend dùng `NEXT_PUBLIC_BACKEND_URL` làm địa chỉ Socket.IO/API backend; mặc định là `http://localhost:5000`.
+- Socket cần access token hợp lệ khi client được tạo. Nếu token thay đổi sau khi socket singleton đã được tạo, hãy đảm bảo client được tạo/kết nối lại với token mới.
+- Kiểm tra realtime bằng cách mở dashboard shipper đã đăng nhập, chuyển một đơn sang `READY_FOR_PICKUP`, rồi xác nhận:
+  1. Socket shipper kết nối thành công và được server đưa vào `shippers:available`.
+  2. Backend phát `order:status-update-finding-driver` sau khi tạo delivery thành công.
+  3. Console dashboard nhận event.
+  4. Network hiển thị request `getAvailableDeliveries` và API trả về đơn khả dụng.
+
+Nếu event đã tới frontend nhưng đơn không xuất hiện, Socket đã hoạt động; cần kiểm tra response API và điều kiện lọc đơn (ví dụ vị trí và bán kính shipper).
 
 ---
 
