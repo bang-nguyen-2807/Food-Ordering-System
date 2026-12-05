@@ -57,5 +57,6 @@ VERSION 1
                - BUILD socket.io for shipper to update status order real time in user
     UPDATE 5.1 - create socket.io for restaurant to update status order real time in user
                - create socket.io for restaurant to update status order real time in shipper (receive order)
+    UPDATE 5.2 - reponsive design for user, shipper and restaurant
                
 

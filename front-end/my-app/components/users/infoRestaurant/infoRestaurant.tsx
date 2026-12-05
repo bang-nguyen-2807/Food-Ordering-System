@@ -10,6 +10,7 @@ import ErrorSpinner from "@/components/spinner/error"
 import { useRouter } from "next/navigation"
 import ModalChatBotAI from "@/components/modal/modalChatBotAI"
 import { getListReview } from "@/features/users/desOrderItems/desOrderItemsSlice";
+import { X } from "lucide-react";
 export default function InfoRestaurant({ restaurantId }: { restaurantId: string }) {
     const dispatch = useDispatch<AppDispatch>();
     const { dataRestaurant, dataCategories, loading, err } = useSelector((state: RootState) => state.infoRestaurant);
@@ -21,7 +22,30 @@ export default function InfoRestaurant({ restaurantId }: { restaurantId: string 
     const [activeCategory, setActiveCategory] = useState<string>("all");
     const [messageToAI, setMessageToAI] = useState<string>(""); // state để gởi message đến chat bot 
     const [modalAI, setModalAI] = useState<boolean>(false); // modal cho AI
+    const [isCartOpen, setIsCartOpen] = useState(false);
     const router = useRouter();
+    useEffect(() => {
+        const openCart = () => setIsCartOpen(true);
+        window.addEventListener("foodgo:open-cart", openCart);
+        return () => window.removeEventListener("foodgo:open-cart", openCart);
+    }, []);
+
+    useEffect(() => {
+        if (!isCartOpen) return;
+
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setIsCartOpen(false);
+        };
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        window.addEventListener("keydown", closeOnEscape);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", closeOnEscape);
+        };
+    }, [isCartOpen]);
+
     useEffect(() => {
         dispatch(fetchInfoRestaurant({ RestaurantId: restaurantId }))
         dispatch(fetchListCategoriesRestaurant({ RestaurantId: restaurantId }))
@@ -194,12 +218,37 @@ export default function InfoRestaurant({ restaurantId }: { restaurantId: string 
                 </div>
 
                 {/* CỘT BÊN PHẢI: GIỎ HÀNG CỦA BẠN (SIDEBAR GIỐNG HỆT ẢNH MẪU 100%) */}
-                <div className="lg:col-span-4 sticky top-20 self-start">
-                    <div className="bg-white rounded-lg p-6 border border-gray-200/80 shadow-sm space-y-6">
-                        <h2 className="text-xl font-bold text-gray-900 border-b border-gray-100 pb-4">Giỏ hàng của bạn</h2>
+                <div className={`lg:col-span-4 lg:sticky lg:top-20 lg:self-start ${isCartOpen
+                    ? "fixed inset-0 z-[60] flex justify-end bg-black/50 lg:static lg:z-auto lg:block lg:bg-transparent"
+                    : "hidden lg:block"}`}
+                    onClick={() => setIsCartOpen(false)}
+                >
+                    {isCartOpen && (
+                        <button
+                            type="button"
+                            aria-label="Đóng giỏ hàng"
+                            className="absolute inset-0 lg:hidden"
+                            onClick={() => setIsCartOpen(false)}
+                        />
+                    )}
+                    <div
+                        className={`relative z-10 h-full w-[min(100%,420px)] overflow-y-auto bg-white p-5 shadow-xl lg:h-auto lg:w-auto lg:overflow-visible lg:rounded-lg lg:border lg:border-gray-200/80 lg:p-6 lg:shadow-sm ${isCartOpen ? "" : "space-y-6"}`}
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-4 lg:mb-0">
+                            <h2 className="text-xl font-bold text-gray-900">Giỏ hàng của bạn</h2>
+                            <button
+                                type="button"
+                                aria-label="Đóng giỏ hàng"
+                                className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 lg:hidden"
+                                onClick={() => setIsCartOpen(false)}
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
 
                         {/* Danh sách món trong giỏ */}
-                        <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
+                        <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
                             {items.length === 0 ? (
                                 <p className="text-center py-8 text-gray-400 text-sm font-medium">Giỏ hàng của bạn đang trống</p>
                             ) : (
@@ -221,7 +270,7 @@ export default function InfoRestaurant({ restaurantId }: { restaurantId: string 
 
                         {/* Phần tính tiền (Subtotal, Delivery fee, Total Amount) */}
                         {items.length > 0 && (
-                            <div className="pt-5 border-t border-gray-100 space-y-3">
+                            <div className="space-y-3 border-t border-gray-100 pt-5">
                                 <div className="flex justify-between text-sm text-gray-500">
                                     <span>Tạm tính (Subtotal):</span>
                                     <span className="font-bold text-gray-900">{totalAmount.toLocaleString('vi-VN')}đ</span>
@@ -284,4 +333,3 @@ export default function InfoRestaurant({ restaurantId }: { restaurantId: string 
         </div>
     )
 }
-

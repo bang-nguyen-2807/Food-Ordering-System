@@ -148,8 +148,17 @@ function TopbarContent({
 
           {/* Cart Trigger */}
           <button
+            onClick={() => {
+              if (
+                pathname?.startsWith("/users/infoRestaurant/") &&
+                window.matchMedia("(max-width: 1023px)").matches
+              ) {
+                window.dispatchEvent(new Event("foodgo:open-cart"));
+              }
+            }}
             className="relative p-2 rounded-full text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
             aria-label="Giỏ hàng"
+            type="button"
           >
             <ShoppingCart className="w-5 h-5" />
             {cartCount > 0 && (
