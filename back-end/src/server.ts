@@ -5,6 +5,7 @@ import rootRouter from "./routes";
 import rateLimit from "express-rate-limit"
 import http from "http"
 import { initSocket } from "./socket/socket";
+import { redisClient } from "./config/redis";
 const app = express();
 const httpServer = http.createServer(app); // tạo http server để dùng socket.io
 const PORT = 5000;
@@ -37,10 +38,25 @@ app.use((req: Request, res: Response) => {
   });
 });
 
-if (!process.env.VERCEL) { // khi run local
+async function startServer() {
+  try {
+    await redisClient.connect();
+    console.log("Redis connected successfully!");
+  } catch (err) {
+    console.log("Redis connection failed:", err);
+  }
+
+  if (!process.env.VERCEL) {
+    httpServer.listen(PORT, () => {
+      console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
+    });
+  }
+}
+// chạy local ko dùng redis
+if (!process.env.VERCEL) {
   httpServer.listen(PORT, () => {
     console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
   });
 }
-
+startServer();
 export default app;
