@@ -2,7 +2,8 @@
 import { useDispatch, useSelector } from "react-redux"
 import type { AppDispatch, RootState } from "@/store/store"
 import { getAddressUserPlaceOrder, getLocationShipperDeliveries, getStatusDeliveries } from "@/features/users/deliveries/deliveriesSlice"
-import { useEffect, useState } from "react"
+import { createConversation, getConversationMessenger , requestMessenger } from "@/features/users/conversation/conversationSlice"
+import { useEffect, useRef, useState } from "react"
 import LoadingSpinner from "@/components/spinner/loading";
 import ErrorSpinner from "@/components/spinner/error";
 import { GeocodeAddress } from "@/components/map/geocodingUser"
@@ -15,7 +16,7 @@ const MapLeaflet = dynamic(
         ssr: false,
     }
 );
-import { Check, Phone, MessageSquare, Truck, Star, ArrowLeft} from "lucide-react";
+import { Check, Phone, MessageSquare, Truck, Star, ArrowLeft, Send, X} from "lucide-react";
 import { addReviewItems } from "@/features/users/desOrderItems/desOrderItemsSlice"
 import { SOCKET_EVENTS } from "@/lib/socketEvent"
 
@@ -24,19 +25,35 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
     const dispatch = useDispatch<AppDispatch>();
     const { user } = useSelector((state: RootState) => state.login)
     const { dataShipperAndOrder, AddressUsersPlaceOrder, statusDeliveries, loading, err } = useSelector((state: RootState) => state.deliveries)
+    const {ConversationMessenger} = useSelector((state : RootState) => state.conversationShipperWithUser)
     const UserId = String(user?.UserId || "")
+    const ShipperId = String(dataShipperAndOrder[0]?.ShipperId || "")
     const [userLocation, setUserLocation] = useState<{ latUser: number; lngUser: number } | null>(null);
     // state review order items
     const {loading: loadingReview , err : errReview} = useSelector((state : RootState) => state.desOrderItems)
     const [modalForReview, setModalForReview] = useState<{menuItemId : number ; foodName : string} | null>(null);// state open review modal have MenuItemsId and foodName value
+    const [modalConversation, setModalConversation] = useState<boolean>(false); // state open modal conversation between shipper and user
+    const [messageInput, setMessageInput] = useState<string>("");
+    const messagesEndRef = useRef<HTMLDivElement>(null);
     const [comment, setComment] = useState<string>("");
     const [starReview, setStarReview] = useState<number>(5);
+    // state conversation
+    const [conversationId , setConversationId] = useState<string>("")
+    useEffect(() => { // tự đọng kéo khung chat xuống 
+        if (modalConversation) {
+            messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+        }
+    }, [ConversationMessenger, modalConversation]);
     // get data detail info order 
     useEffect(() => {
         dispatch(getLocationShipperDeliveries({ UserId: UserId, OrderId: String(orderId) })) // chi tiết đơn hàng
         dispatch(getAddressUserPlaceOrder({ UserId: UserId, OrderId: String(orderId) })) // địa chỉ người đặt hàng
         dispatch(getStatusDeliveries({ UserId: UserId, OrderId: String(orderId) })) // trạng thái đơn hàng
     }, [UserId, orderId])
+    // get conversation messenger between shipper and user
+    useEffect(()=>{
+        dispatch(getConversationMessenger({UserId : UserId , ShipperId : ShipperId , OrderId : String(orderId)}))
+    }, [dispatch, UserId, ShipperId, orderId])
     // socket io realtime update status deliveries
     useEffect(()=>{
         const socket = getSocket();
@@ -100,6 +117,31 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
             console.log(err);
         }
     }
+    async function handleCreateConversation(Status : string){ // create conversation 
+        try{
+            const res : any = await dispatch(createConversation({OrderId : String(orderId) , UserId : UserId , ShipperId : ShipperId , Status : Status})).unwrap()
+            const dataConversation = res?.[0]?.ConversationId;      
+            if(dataConversation){
+                setConversationId(String(dataConversation))
+            }
+            if (Status === "online") {
+                setModalConversation(true);
+                await dispatch(getConversationMessenger({ OrderId: String(orderId), UserId, ShipperId }));
+            } else {
+                setModalConversation(false);
+            }
+        }catch(err){
+            console.log(err);
+        }
+    }
+    async function handleRequestMessenger(ConversationId : string , Descriptions : string , Status : string , SenderType : string){ // gửi tin nhắn
+        try{
+            await dispatch(requestMessenger({ConversationId : ConversationId , Descriptions : Descriptions , Status : Status , SenderType : SenderType}))
+        }catch(err){
+            console.log(err);
+        }
+    }
+
     if (loading) {
         return <LoadingSpinner />
     }
@@ -314,10 +356,11 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
                                             Gọi điện
                                         </a>
                                         <button 
+                                            onClick={()=>{handleCreateConversation("online");}}
                                             type="button"
                                             className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-sm shadow-orange-200"
                                         >
-                                            <MessageSquare className="w-4 h-4 text-white" />
+                                            <MessageSquare className="w-4 h-4 text-white"  />
                                             Nhắn tin
                                         </button>
                                     </div>
@@ -440,6 +483,87 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Hộp thoại chat với tài xế góc phải màn hình */}
+            {modalConversation && (
+            <div className="fixed bottom-24 right-6 z-50 w-80 bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+                <div className="bg-[#1a1a1a] text-white px-4 py-3 flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <MessageSquare className="w-4 h-4" />
+                        <span className="font-bold text-sm">Trò chuyện với tài xế</span>
+                    </div>
+                    <button
+                        onClick={() => handleCreateConversation("offline")}
+                        className="text-gray-300 hover:text-white transition-colors cursor-pointer"
+                        aria-label="Đóng"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+                <div className="flex flex-col h-80 bg-gray-50">
+                    {/* Danh sách tin nhắn */}
+                    <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                        {ConversationMessenger.length === 0 ? (
+                            <p className="text-center text-xs text-gray-400 mt-10">
+                                Chưa có tin nhắn nào. Hãy nhắn cho tài xế!
+                            </p>
+                        ) : (
+                            ConversationMessenger.map((msg) => {
+                                return (
+                                    <div
+                                        key={msg.MessengerId}
+                                        className={`flex flex-col ${msg.SenderType === "user" ? "items-end" : "items-start"}`}
+                                    >
+                                        <div
+                                            className={`max-w-[75%] px-3 py-2 rounded-2xl text-xs ${
+                                                msg.SenderType === "user"
+                                                    ? "bg-orange-500 text-white rounded-br-sm"
+                                                    : "bg-white text-gray-800 border border-gray-200 rounded-bl-sm"
+                                            }`}
+                                        >
+                                            {msg.Description}
+                                        </div>
+                                        {msg.CreateAt && (
+                                            <span className="text-[10px] text-gray-400 mt-0.5 px-1">
+                                                {new Date(msg.CreateAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                            </span>
+                                        )}
+                                    </div>
+                                )
+                            })
+                        )}
+                        <div ref={messagesEndRef} />
+                    </div>
+
+                    {/* Ô nhập tin nhắn */}
+                    <form
+                        onSubmit={async (e) => {
+                            e.preventDefault();
+                            if (!messageInput.trim()) return;
+                            await handleRequestMessenger(conversationId, messageInput.trim(), "sent", "user");
+                            setMessageInput("");
+                            await dispatch(getConversationMessenger({ OrderId: String(orderId), UserId, ShipperId }));
+                        }}
+                        className="p-2 bg-white border-t border-gray-200 flex items-center gap-2"
+                    >
+                        <input
+                            type="text"
+                            value={messageInput}
+                            onChange={(e) => setMessageInput(e.target.value)}
+                            placeholder="Nhập tin nhắn..."
+                            className="flex-1 text-xs px-3 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-orange-500"
+                        />
+                        <button
+                            type="submit"
+                            className="bg-orange-500 hover:bg-orange-600 text-white p-2 rounded-xl transition-colors cursor-pointer"
+                            aria-label="Gửi tin nhắn"
+                        >
+                            <Send className="w-4 h-4" />
+                        </button>
+                    </form>
+                </div>
+            </div>
             )}
         </div>
     );

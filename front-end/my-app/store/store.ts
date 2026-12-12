@@ -12,6 +12,7 @@ import restaurantManagerMenuSlice from "../features/restaurant/managerMenu/manag
 import dashboardShipperSlice from "../features/shipper/dashboard/dashboardSlice"
 import navbarShipperSlice from "../features/shipper/navbar/navbarSlice"
 import deliveringSlice from "../features/shipper/delivering/deliveringSlice"
+import shipperConversationSlice from "../features/shipper/conversation/conversationSlice"
 import homeUserSlice from "../features/users/home/HomeSlice"
 import infoRestaurantSlice from "../features/users/infoRestaurant/infoRestaurantSlice"
 import cartUserSlice from "../features/users/cartUser/cartUserSlice"
@@ -21,6 +22,7 @@ import chatBotAISlice from "../features/users/chatBotAI/chatBotAISlice"
 import chatbotAiSlice from "../features/restaurant/AI_Chatbot/chatbotAISlice";
 import desOrderItemsSlice from "../features/users/desOrderItems/desOrderItemsSlice";
 import infoUserInRestaurantSlice from "@/features/restaurant/infoUserInRestaurant/infoUserInRestaurantSlice";
+import conversationShipperWithUser from "@/features/users/conversation/conversationSlice";
 export const store = configureStore({
   reducer: {
     login: loginSlice,
@@ -40,6 +42,7 @@ export const store = configureStore({
     dashboardShipper : dashboardShipperSlice,
     navbarShipper : navbarShipperSlice,
     delivering : deliveringSlice,
+    shipperConversation : shipperConversationSlice,
     chatbotAi : chatbotAiSlice,
     // user
     homeUser : homeUserSlice,
@@ -49,6 +52,7 @@ export const store = configureStore({
     deliveries : deliveriesSlice,
     chatBotAI : chatBotAISlice,
     desOrderItems : desOrderItemsSlice,
+    conversationShipperWithUser : conversationShipperWithUser,
   },
 });
 

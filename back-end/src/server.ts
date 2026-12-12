@@ -39,12 +39,12 @@ app.use((req: Request, res: Response) => {
 });
 
 async function startServer() {
-  try {
-    await redisClient.connect();
-    console.log("Redis connected successfully!");
-  } catch (err) {
-    console.log("Redis connection failed:", err);
-  }
+  // try {
+  //   await redisClient.connect();
+  //   console.log("Redis connected successfully!");
+  // } catch (err) {
+  //   console.log("Redis connection failed:", err);
+  // }
 
   if (!process.env.VERCEL) {
     httpServer.listen(PORT, () => {
@@ -53,10 +53,10 @@ async function startServer() {
   }
 }
 // chạy local ko dùng redis
-if (!process.env.VERCEL) {
-  httpServer.listen(PORT, () => {
-    console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
-  });
-}
+// if (!process.env.VERCEL) {
+//   httpServer.listen(PORT, () => {
+//     console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
+//   });
+// }
 startServer();
 export default app;

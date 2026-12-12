@@ -23,6 +23,8 @@ import deliveriesRoutes from "../routes/users/deliveries/deliveries.route"
 import aiChatBoxRoutes from "../routes/users/AI_Chatbot/AI_Chatbot.routes"
 import desOrderItemsRoutes from "../routes/users/desOrderItems/desOrderItems.routes"
 import infoUserInRestaurantService from "../routes/restaurant/infoUserInRestaurant/infoUserInRestaurant.routes"
+import conversation from "../routes/users/conversationWithShipper/conversation.routes"
+import shipperConversation from "../routes/shiper/conversationWithShipper/conversation.routes"
 const rootRouter = Router();
 // middleware bảo vệ admin 
 //  ÁP DỤNG MIDDLEWARE BẢO VỆ CHO TOÀN BỘ NHÁNH /admin Ở ĐÂY:
@@ -69,6 +71,7 @@ rootRouter.use("/restaurant/infoRestaurant" , infoUserInRestaurantService)
 rootRouter.use("/shipper/dashboard" , shipperDashboardRoutes)
 rootRouter.use("/shipper/ordering" , OrderingRoutes) // giao hàng của shipper
 rootRouter.use("/shipper/navbar" , shipperNavbarRoutes)
+rootRouter.use("/shipper/conversation" , shipperConversation)
 // user
 rootRouter.use("/user/home" , HomeRoutes) // trang home /api/user/home/getListRestaurant?lat=10&lng=20
 rootRouter.use("/user/infoRestaurant" , InfoRestaurantRoutes) // trang chi tiết nhà hàng /api/user/infoRestaurant/getInfoRestaurant?RestaurantId=1&CategoriesId=1
@@ -77,4 +80,5 @@ rootRouter.use("/user/info" , infoUserRoutes) // trang thông tin cá nhân /api
 rootRouter.use("/user/deliveries" , deliveriesRoutes) // trang giao hàng /api/user/deliveries/getLocationShipperDeliveries?OrderId=1&UserId=1
 rootRouter.use("/user/aiChatBox" , aiChatBoxRoutes) // chat box AI /api/user/aiChatBox/chatBoxAISuggestItemsRestaurant?RestaurantId=1&MessageUser=hello
 rootRouter.use("/user/desOrderItems" , desOrderItemsRoutes) // trang đánh giá sản phẩm /api/user/desOrderItems/addProductReview
+rootRouter.use("/user/conversation" , conversation)
 export default rootRouter;

@@ -1,6 +1,7 @@
 import { otimizeSliceError, otimizeSliceGET } from "@/features/util/helpRTK";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 export interface infoDataShipperAndOrder { // lấy thông tin shipper và đơn hàng
+    ShipperId : string
     NameShipper: string,
     NumberPhoneShipper: string,
     LatShip: string,

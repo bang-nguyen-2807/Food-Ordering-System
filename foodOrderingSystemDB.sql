@@ -317,6 +317,29 @@ CREATE TABLE InfoAccountBankInRestaurant(
 	FOREIGN KEY(RestaurantId) REFERENCES Restaurants(RestaurantId) ON DELETE CASCADE
 )
 GO
+-- cuộc trò chuyện
+CREATE TABLE ConversationsShipperToUser(
+	ConversationId INT IDENTITY(1,1) PRIMARY KEY,
+	Status NVARCHAR(12) DEFAULT N'offline' CHECK (Status IN (N'online' , N'offline')) NOT NULL,
+	ShipperId INT NOT NULL, 
+	OrderId INT NOT NULL,
+	UserId INT NOT NULL,
+	CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+	FOREIGN KEY (ShipperId) references Shipper(ShipperId),
+	FOREIGN KEY (OrderId) references Orders(OrderId),
+	FOREIGN KEY (UserId) references Users(UserId),
+	UNIQUE (ShipperId, OrderId, UserId)
+)
+GO 
+CREATE TABLE MessengerShipperToUser(
+	MessengerId INT IDENTITY(1,1) PRIMARY KEY,
+	Descriptions NVARCHAR(MAX),
+	Status NVARCHAR(12) DEFAULT N'sent' CHECK (Status IN (N'sent' , N'received')),
+	CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+	ConversationId INT NOT NULL ,
+	SenderType NVARCHAR(10) NOT NULL CHECK (SenderType IN (N'user', N'shipper')),
+    FOREIGN KEY (ConversationId) REFERENCES ConversationsShipperToUser(ConversationId)
+)
 -- 1. Stored Procedure: Cập nhật vị trí GPS của Shipper
 CREATE OR ALTER PROCEDURE UpdateShipperLocation
     @UserId INT,

@@ -4,6 +4,7 @@ export class DeliveriesRepo{
     async getLocationShipperDelivery(OrderId: string , UserId:string) {// lấy vị trí , thông tin đơn hàng mà shipper đó đang giao đến cho khách hàng 
         let query = `
             SELECT 
+                S.ShipperId as ShipperId,
                 US.FullName AS NameShipper ,
                 US.NumberPhone as NumberPhoneShipper,
                 S.Latitude as LatShip,
@@ -36,7 +37,7 @@ export class DeliveriesRepo{
             JOIN OrderItems as OI
             ON O.OrderId = OI.OrderId
             WHERE O.OrderId = @OrderId AND U.UserId = @UserId
-            GROUP BY US.FullName, US.NumberPhone, O.OrderId, O.CreatedAt, S.Latitude ,S.Longitude, O.TotalPrice;
+            GROUP BY S.ShipperId , US.FullName, US.NumberPhone, O.OrderId, O.CreatedAt, S.Latitude ,S.Longitude, O.TotalPrice;
         `
         return DbHelpQueryRepo.excuteQuery(query , [
             {name : "OrderId" , type : sql.Int , value : OrderId},
