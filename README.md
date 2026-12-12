@@ -13,6 +13,7 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
 - [6. Cấu Trúc Thư Mục](#6-cấu-trúc-thư-mục)
 - [7. Thiết kế tính năng QR Banking](#7-thiết-kế-tính-năng-qr-banking)
 - [8. Realtime với Socket.IO](#8-realtime-với-socketio)
+- [9. Trò chuyện giữa Shipper và Khách hàng](#9-trò-chuyện-giữa-shipper-và-khách-hàng)
 
 ---
 
@@ -25,6 +26,23 @@ Hệ thống đặt món và điều phối giao đồ ăn toàn diện (Full-st
 * **Thuật toán Fallback Geocoding (Photon API)**: Tự động phân tích và bóc tách địa chỉ văn bản của người dùng để tìm tọa độ (Kinh độ/Vĩ độ) chính xác ngay cả khi địa chỉ nhập vào bị thiếu hoặc viết tắt.
 * **Theo dõi đơn hàng theo thời gian thực (Live Order Tracking)**: Khách hàng có thể theo dõi tiến độ di chuyển và vị trí của Shipper ngay trên giao diện trực quan.
 * **Cập nhật đơn hàng realtime bằng Socket.IO**: Nhà hàng nhận thông báo đơn mới, shipper nhận thông báo khi có đơn sẵn sàng giao, và khách hàng theo dõi trạng thái giao hàng mà không cần tải lại trang.
+
+### 💬 Trò Chuyện Giữa Shipper Và Khách Hàng
+* **Chat theo đơn hàng**: Shipper và khách hàng trao đổi trực tiếp về đơn đang giao.
+* **Quản lý trạng thái hội thoại**: Hội thoại được đánh dấu `online` khi bắt đầu và `offline` khi kết thúc.
+* **Lưu lịch sử tin nhắn**: Tin nhắn lưu người gửi (`user` hoặc `shipper`), trạng thái gửi và thời gian tạo; danh sách tự cuộn đến tin nhắn mới nhất.
+* **Kiểm tra quyền theo đơn**: API shipper dùng danh tính từ JWT và chỉ truy cập hội thoại gắn với đơn được giao cho shipper đó.
+
+Các endpoint hội thoại:
+
+| Vai trò | Method | Endpoint | Dữ liệu chính |
+|---|---|---|---|
+| Khách hàng | `POST` | `/user/conversation/CreateConversation` | `UserId`, `ShipperId`, `OrderId`, `Status` |
+| Khách hàng | `GET` | `/user/conversation/getConversationMessenger?UserId={UserId}&ShipperId={ShipperId}&OrderId={OrderId}` | Tham số query xác định hội thoại |
+| Khách hàng | `POST` | `/user/conversation/requestMessenger` | `ConversationId`, `Descriptions`, `Status`, `SenderType` |
+| Shipper | `POST` | `/shipper/conversation/CreateConversation` | `OrderId`, `Status`; shipper được xác định từ JWT |
+| Shipper | `GET` | `/shipper/conversation/getConversationMessenger?OrderId={OrderId}` | `OrderId`; shipper được xác định từ JWT |
+| Shipper | `POST` | `/shipper/conversation/requestMessenger` | `ConversationId`, `Descriptions`, `Status`; backend gán người gửi là shipper |
 
 ### 🤖 Trợ Lý Trí Tuệ Nhân Tạo (Google Gemini AI)
 * **AI Chatbot cho Khách hàng (Customer Support)**: Tư vấn chọn món ăn theo sở thích, gợi ý thực đơn phù hợp, giải đáp thông tin món ăn và trạng thái đơn hàng.
@@ -86,6 +104,7 @@ graph TD
     Customer --> C5[Quản lý thông tin & Sổ địa chỉ nhận]
     Customer --> C6[Trò chuyện cùng AI Chatbot tư vấn món]
     Customer --> C7[Đánh giá món ăn 1-5 sao & ảnh thực tế]
+   Customer --> C8[Trò chuyện với Shipper theo đơn đang giao]
 
     %% Phân quyền SHIPPER
     System --> Shipper[🛵 Tài Xế - Shipper]
@@ -94,6 +113,7 @@ graph TD
     Shipper --> S3[Nhận đơn & Cập nhật trạng thái giao hàng]
     Shipper --> S4[Bản đồ chỉ đường: Shipper - Quán - Khách]
     Shipper --> S5[Lịch sử các chuyến giao & Thu nhập]
+   Shipper --> S6[Trò chuyện với Khách hàng theo đơn đang giao]
 
     %% Phân quyền MERCHANT
     System --> Merchant[🏪 Nhà Hàng - Merchant]
@@ -121,6 +141,7 @@ graph TD
    - Xem hóa đơn điện tử (`BILL`), chọn phương thức thanh toán (`CASH` hoặc `BANKING`).
    - Sổ địa chỉ (`UserAddress`): Thêm, sửa, xóa nhiều địa chỉ nhận hàng linh hoạt.
    - **Tương tác AI Chatbot**: Nhận đề xuất món ăn thông minh theo khẩu vị.
+   - **Trò chuyện với shipper**: Mở hội thoại từ trang theo dõi giao hàng, gửi và xem tin nhắn theo đơn.
    - **Đánh giá món ăn (Product Review)**: Xem danh sách đơn hoàn thành, xếp hạng 1-5 sao, nhận xét và gửi kèm hình ảnh thực tế của món ăn.
 
 2. **Tài xế (Shipper)**:
@@ -128,6 +149,7 @@ graph TD
    - Nhận đơn và chuyển đổi mốc tiến độ giao nhận:
      $$\text{ACCEPTED} \rightarrow \text{ARRIVED\_AT\_STORE} \rightarrow \text{PICKED\_UP} \rightarrow \text{ARRIVED\_AT\_BUYER} \rightarrow \text{DELIVERED}$$
    - Xem tọa độ GPS và lộ trình đường đi trực tiếp trên bản đồ Leaflet.
+    - **Trò chuyện với khách hàng**: Nhắn tin về đơn đang giao; danh tính shipper được xác thực bằng JWT.
 
 3. **Nhà hàng (Merchant)**:
    - Quản lý thực đơn (`MenuItems`): Bật/tắt trạng thái còn món, đổi giá, hình ảnh, thứ tự hiển thị.
@@ -189,6 +211,7 @@ erDiagram
     Orders ||--|{ OrderItems : "bao gồm"
     Orders ||--o| BILL : "xuất"
     Orders ||--o{ Deliveries : "điều phối"
+   Orders ||--o{ ConversationsShipperToUser : "có hội thoại giao hàng"
     Orders ||--o{ ProductReview : "có đánh giá"
     UserAddress ||--o{ Orders : "địa chỉ giao"
 
@@ -199,6 +222,9 @@ erDiagram
     Cart ||--o{ CartItems : "chứa"
 
     Shipper ||--o{ Deliveries : "nhận giao"
+   Shipper ||--o{ ConversationsShipperToUser : "tham gia"
+   Users ||--o{ ConversationsShipperToUser : "khách tham gia"
+   ConversationsShipperToUser ||--o{ MessengerShipperToUser : "chứa tin nhắn"
 
     Users ||--o{ ProductReview : "gửi đánh giá"
 
@@ -264,6 +290,24 @@ erDiagram
         decimal Longitude
         bit IsOnline
     }
+
+   ConversationsShipperToUser {
+      int ConversationId PK
+      int ShipperId FK
+      int UserId FK
+      int OrderId FK
+      string Status "online/offline"
+      datetime2 CreatedAt
+   }
+
+   MessengerShipperToUser {
+      int MessengerId PK
+      int ConversationId FK
+      string Descriptions
+      string Status "sent/received"
+      string SenderType "user/shipper"
+      datetime2 CreatedAt
+   }
 
     BILL {
         int BillId PK
