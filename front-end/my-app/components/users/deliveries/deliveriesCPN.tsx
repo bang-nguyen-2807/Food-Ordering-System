@@ -39,6 +39,8 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
     const [starReview, setStarReview] = useState<number>(5);
     // state conversation
     const [conversationId , setConversationId] = useState<string>("")
+    const description = ConversationMessenger?.[ConversationMessenger.length - 1]?.Description; // lấy tin nhắn cuối cùng trong cuộc trò chuyện
+    const status = ConversationMessenger?.[ConversationMessenger.length - 1]?.StatusMessenger; 
     useEffect(() => { // tự đọng kéo khung chat xuống 
         if (modalConversation) {
             messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -54,6 +56,31 @@ export default function DeliveriesCPN({ OrderId }: { OrderId: string }) {
     useEffect(()=>{
         dispatch(getConversationMessenger({UserId : UserId , ShipperId : ShipperId , OrderId : String(orderId)}))
     }, [dispatch, UserId, ShipperId, orderId])
+    //socket io realtime conversation between shipper and user
+    useEffect(()=>{
+        const socket = getSocket();
+        if(!socket || !UserId || !ShipperId || !conversationId) return;
+        const joinConversationRoom = ()=>{
+            socket.emit(SOCKET_EVENTS.SHIPPER_CONVERSATION_JOIN , {ConversationId : String(conversationId) , ShipperUserId : String(UserId) , Descriptions : description , Status : status})
+        }
+        const handleShipperConversation = (payload : {ConversationId : string | number , ShipperUserId : string , Descriptions : string , Status : string , updatedAt : string})=>{
+            if(String(payload.ConversationId) !== String(conversationId)) return; // tránh xử lí event của cuộc trò chuyện khác
+            dispatch(getConversationMessenger({UserId : UserId , ShipperId : ShipperId , OrderId : String(orderId)})) // socket báo thay đổi , gọi api để lấy tin nhắn mới nhất
+        }
+        socket.on(SOCKET_EVENTS.SHIPPER_CONVERSATION , handleShipperConversation)
+        socket.on("connect" , joinConversationRoom)
+        if(socket.connected) { // nếu socket đã kết nối thì join room ngay
+            joinConversationRoom();
+        }else{
+            socket.connect(); // nếu socket chưa kết nối thì connect và join room
+        }
+        return ()=>{
+            socket.emit(SOCKET_EVENTS.SHIPPER_CONVERSATION_SUCCESS , {ConversationId : String(conversationId) , ShipperUserId : String(UserId) , Descriptions : description , Status : status}) // leave room conversationId
+            socket.off(SOCKET_EVENTS.SHIPPER_CONVERSATION , handleShipperConversation) // remove event listener
+            socket.off("connect" , joinConversationRoom) // remove event listener
+        }
+
+    })
     // socket io realtime update status deliveries
     useEffect(()=>{
         const socket = getSocket();

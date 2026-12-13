@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ConversationService } from "../../../services/users/conversationWithShipper/conversation.service";
 import { StatusCodes } from "http-status-codes";
+import { emitConversationUserWithShipper } from "../../../socket/emit/users/conversation/conversation.emit";
 
 export class ConversationController{
     private conversationService : ConversationService
@@ -44,6 +45,7 @@ export class ConversationController{
                 return res.status(StatusCodes.BAD_REQUEST).json({message : "missing data"});
             }
             const result = await this.conversationService.requestMessenger({ConversationId , Descriptions , Status , SenderType});
+            emitConversationUserWithShipper({ConversationId , Descriptions , Status});
             return res.status(StatusCodes.OK).json(result);
         }catch(err){
             console.log(err);

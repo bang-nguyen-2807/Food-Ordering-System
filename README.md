@@ -193,10 +193,6 @@ erDiagram
     Users ||--o{ UserAddress : "có nhiều"
     Users ||--o{ Orders : "đặt"
     Users ||--o{ CodeSale : "sở hữu"
-    Users ||--o| Cart : "sở hữu"
-    Users ||--o| Shipper : "liên kết hồ sơ"
-    Users ||--o{ RestaurantManagers : "quản lý"
-
     Restaurants ||--o{ CategoriesRestaurant : "có nhóm món"
     Restaurants ||--o{ Orders : "nhận"
     Restaurants ||--o{ RestaurantManagers : "thuộc quyền"
@@ -530,6 +526,47 @@ Frontend lấy socket bằng `getSocket()`. Client hiện đặt `autoConnect: f
 Nếu event đã tới frontend nhưng đơn không xuất hiện, Socket đã hoạt động; cần kiểm tra response API và điều kiện lọc đơn (ví dụ vị trí và bán kính shipper).
 
 ---
+
+## 💬 9. Chat realtime giữa Shipper và Khách hàng
+
+Chat dùng HTTP để tạo hội thoại, tải lịch sử và lưu tin nhắn. Socket.IO dùng để thông báo cho người còn lại khi có tin mới. Room được xác định theo `conversation:{ConversationId}`; hai bên phải join cùng room. Room được Socket.IO tạo tự động khi socket đầu tiên join.
+
+### Luồng gửi và nhận tin
+
+1. Mở trang giao hàng và gọi API `CreateConversation` để lấy `ConversationId`; gọi API `getConversationMessenger` để tải lịch sử ban đầu.
+2. Khi chat mở, client tham gia room `conversation:{ConversationId}`. Khi đóng chat hoặc unmount component, client gửi event rời room và gỡ listener.
+3. Tin nhắn được gửi qua API `requestMessenger` và lưu vào database.
+4. Sau khi xử lý request, backend phát event vào room. Phía nhận nghe event rồi gọi lại `getConversationMessenger` để lấy lịch sử mới nhất. Socket hiện là thông báo cập nhật; frontend chưa thêm trực tiếp payload event vào danh sách tin nhắn.
+
+### Event chat
+
+Tên event phải giống nhau giữa `back-end/src/socket/events.ts` và `front-end/my-app/lib/socketEvent.ts`.
+
+| Hướng | Event | Tác dụng |
+|---|---|---|
+| Khách hàng → backend | `shipper:conversation-join` | Khách tham gia room chat; handler nhận `ConversationId` và `ShipperUserId`. |
+| Shipper → backend | `user:conversation-join` | Shipper tham gia room chat; handler nhận `ConversationId`, `Descriptions` và `Status`. |
+| Khách hàng → backend | `shipper:conversation-success` | Handler hiện dùng event này để rời room. |
+| Shipper → backend | `user:conversation-success` | Handler hiện dùng event này để rời room. |
+| Backend → shipper | `user:conversation` | Báo có tin nhắn từ phía khách; payload gồm `ConversationId`, `Descriptions`, `Status`. |
+| Backend → khách hàng | `shipper:conversation` | Báo có tin nhắn từ phía shipper; payload gồm `ConversationId`, `ShipperUserId`, `Descriptions`, `Status`, `updatedAt`. |
+
+Các tên `shipper:*` và `user:*` trong event join/nhận tin được đặt theo phía đối thoại, nên khách join bằng event `shipper:conversation-join`, còn shipper join bằng `user:conversation-join`.
+
+### Kiểm tra chat
+
+1. Đăng nhập bằng một tài khoản khách và một tài khoản shipper được gán cùng đơn hàng.
+2. Mở trang giao hàng ở cả hai phía và xác nhận hai socket kết nối, join cùng `ConversationId`.
+3. Gửi tin từ khách: backend phát `user:conversation`; shipper nhận event và tải lại lịch sử.
+4. Gửi tin từ shipper: backend phát `shipper:conversation`; khách nhận event và tải lại lịch sử.
+5. Xác nhận tin vẫn có trong lịch sử sau khi tải lại trang; database/API là nguồn dữ liệu chính.
+
+### Lưu ý bảo mật và payload
+
+- Socket xác thực JWT khi kết nối. Tuy nhiên, các handler join hiện chỉ kiểm tra một số trường đầu vào; cần xác minh người dùng thực sự thuộc `ConversationId` ở backend trước khi dùng trong môi trường production.
+- Handler phía khách hiện yêu cầu `Descriptions` và `Status` khi join dù thao tác join room không cần nội dung tin nhắn. Nếu chưa có tin nhắn, các giá trị này có thể rỗng/không xác định và join sẽ bị từ chối.
+- Giao diện hiện đọc `Status` từ tin nhắn, trong khi API trả field `StatusMessenger`; payload join có thể thiếu `Status` và bị handler từ chối.
+- Event `...conversation-success` hiện có chức năng rời room, dù hậu tố `SUCCESS` nghe như xác nhận thành công. Khi đổi tên event, cần cập nhật đồng thời backend và frontend.
 
 ## 👨‍💻 Tác giả
 * Dự án được xây dựng và phát triển bởi **Bang Nguyen** ([@bang-nguyen-2807](https://github.com/bang-nguyen-2807)).

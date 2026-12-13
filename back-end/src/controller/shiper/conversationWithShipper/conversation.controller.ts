@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ConversationService } from "../../../services/shiper/conversationWithShipper/conversation.service";
 import { StatusCodes } from "http-status-codes";
+import { emitShipperConversation } from "../../../socket/emit/shipper/conversation.emit";
 
 export class ConversationController{
     private conversationService : ConversationService
@@ -58,6 +59,7 @@ export class ConversationController{
             if(!result){
                 return res.status(StatusCodes.NOT_FOUND).json({message : "Conversation not found for this shipper"});
             }
+            emitShipperConversation({ConversationId , ShipperUserId : String(ShipperUserId) , Descriptions , Status});
             return res.status(StatusCodes.OK).json(result);
         }catch(err){
             console.log(err);

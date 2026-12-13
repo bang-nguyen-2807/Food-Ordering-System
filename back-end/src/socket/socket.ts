@@ -6,6 +6,8 @@ import { UpdateOrderStatusController } from "./handlers/restaurant/managerOrder/
 import { UpdateNextStatusOrder } from "./handlers/shipper/ordering.handle";
 import { createOrderAndBill } from "./handlers/users/cart/cartUser.handle";
 import { UpdateOrderStatusFindingShipperController } from "./handlers/restaurant/managerOrder/managerOrderUpdateFindingShipper.handle";
+import { ConversationShipperWithUserHandle } from "./handlers/shipper/conversation.handle";
+import { ConversationUserWithShipperHandles } from "./handlers/users/conversation/conversation.handle";
 interface SocketUser{
     UserId : number | string;
     Email : string;
@@ -67,11 +69,13 @@ export const initSocket = (httpServer : HttpServer)=>{ // khởi tạo máy ch�
         }
         // users
         createOrderAndBill(socket);
+        ConversationUserWithShipperHandles(socket);
         // restaurant
         UpdateOrderStatusController(socket);
         UpdateOrderStatusFindingShipperController(socket);
         // shipper
         UpdateNextStatusOrder(socket);
+        ConversationShipperWithUserHandle(socket);
         // admin
         socket.on("disconnect", ()=>{
             console.log("Người dùng đã ngắt kết nối với socket.io: " + socket.id);

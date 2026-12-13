@@ -60,5 +60,6 @@ VERSION 1
     UPDATE 5.2 - reponsive design for user, shipper and restaurant
     UPDATE 5.3 - create api conversation for shipper and user to chat with each other
                - build design interface for shipper and user to chat with each other
+    UPDATE 5.4 - Build socket.io for shipper and user to chat with each other real time
                
 

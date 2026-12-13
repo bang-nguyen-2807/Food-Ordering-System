@@ -14,6 +14,8 @@ import { createConversation, getConversationMessenger, requestMessenger } from "
 import LoadingSpinner from "@/components/spinner/loading";
 import ErrorSpinner from "@/components/spinner/error";
 import { GeocodeAddress } from "@/components/map/geocodingUser";
+import { getSocket } from "@/lib/socket"
+import { SOCKET_EVENTS } from "@/lib/socketEvent"
 
 const MapLeaflet = dynamic(
     () => import("@/components/map/mapLeaflet"),
@@ -38,9 +40,12 @@ export default function DeliveringCPN({ OrderId }: { OrderId: string }) {
     const { user } = useSelector((state: RootState) => state.login);// get UserId in RTK
     const { DeliveriesOrderDetail, InfoRoute, LocationRestaurant, StatusOrder, loading, error } = useSelector((state: RootState) => state.delivering)
     const UserId = String(user?.UserId || "");
+    // state conversation
     const [modalConversation, setModalConversation] = useState(false);
     const [messageInput, setMessageInput] = useState("");
     const [conversationId, setConversationId] = useState("");
+    const description = ConversationMessenger?.[ConversationMessenger.length - 1]?.Description; // lấy tin nhắn cuối cùng trong cuộc trò chuyện
+    const status = ConversationMessenger?.[ConversationMessenger.length - 1]?.StatusMessenger; 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const [userLocation , setUserLocation] = useState<{lat : number ; lng : number} | null>(null); // state to save coordinates user
     useEffect(() => {
@@ -60,6 +65,30 @@ export default function DeliveringCPN({ OrderId }: { OrderId: string }) {
             console.error("Không thể mở cuộc trò chuyện:", error);
         }
     };
+    // socket io realtime conversation between shipper and user
+    useEffect(()=>{
+        const socket = getSocket();
+        if(!socket || !UserId || !conversationId) return;
+        const joinConversationRoom = ()=>{
+            socket.emit(SOCKET_EVENTS.USER_CONVERSATION_JOIN , {ConversationId : String(conversationId) , Descriptions : description , Status : status})
+        }
+        const handleUserConversation = (payload : {ConversationId: string; Descriptions: string; Status: string;})=>{
+            if(payload.ConversationId !== String(conversationId)) return;
+            dispatch(getConversationMessenger({ OrderId: String(orderId) }));
+        }
+        socket.on(SOCKET_EVENTS.USER_CONVERSATION , handleUserConversation);
+        socket.on("connect", joinConversationRoom);
+        if(socket.connected) { // nếu socket đã kết nối thì join room ngay
+            joinConversationRoom();
+        }else{
+            socket.connect(); // nếu socket chưa kết nối thì connect và join room
+        }
+        return()=>{
+            socket.emit(SOCKET_EVENTS.USER_CONVERSATION_SUCCESS , {ConversationId : String(conversationId) , Descriptions : description , Status : status})
+            socket.off(SOCKET_EVENTS.USER_CONVERSATION , handleUserConversation);
+            socket.off("connect", joinConversationRoom);
+        }
+    })
     const handleCloseConversation = () => {
         setModalConversation(false);
         setMessageInput("");
